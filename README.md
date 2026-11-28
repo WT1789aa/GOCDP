@@ -20,13 +20,13 @@
 
 ## 下载
 
-到 [Releases](../../releases) 找 **`1.21.11-r52`**（会标注 Pre-release）。
+到 [Releases](../../releases) 找 **`v1.3.52-neoforge-1.21.11`**（会标注 Pre-release）。
 
 | 版本 | 位置 |
 | --- | --- |
-| 1.21.11 NeoForge | 本分支 + `1.21.11-r52` Release |
-| 1.20.1 Forge | [`main` 分支](../../tree/main) · [v1.3.51](../../releases/tag/v1.3.51) |
-| 1.12.2 Forge | [`1.12.2` 分支](../../tree/1.12.2) · [1.12.2-r53](../../releases/tag/1.12.2-r53) |
+| 1.21.11 NeoForge | 本分支 + `v1.3.52-neoforge-1.21.11` Release |
+| 1.20.1 Forge | [`main` 分支](../../tree/main) · [v1.3.51-forge-1.20.1](../../releases/tag/v1.3.51-forge-1.20.1) |
+| 1.12.2 Forge | [`1.12.2` 分支](../../tree/1.12.2) · [v1.3.53-forge-1.12.2](../../releases/tag/v1.3.53-forge-1.12.2) |
 
 ## 安装
 
@@ -109,9 +109,14 @@ gradle build
 
 > ⚠️ `gradle.properties` 里的 `org.gradle.java.installations.paths` 还是 Linux 路径（`/opt/jdks/...`），在 Windows 上构建需要改成自己的 JDK 路径或删掉这一行。`neo_version=21.11.45` 会在首次构建时联网下载。
 
-## 许可
+## 许可与合规
 
-**All Rights Reserved**。源码公开仅供查看与参考，未经作者许可请勿重新分发修改版。
+- **代码与素材**：**All Rights Reserved**，完整条款见 [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE)。允许游玩、分享官方发布页；**禁止**转载 jar、二次打包、商业使用。
+- **第三方组件**：**无内嵌第三方代码库**；素材与概念参考说明见 [THIRD-PARTY-NOTICES.md](https://github.com/WT1789aa/GOCDP/blob/main/THIRD-PARTY-NOTICES.md)。
+- **非官方声明**：个人同人作品，与 Mojang Studios / Microsoft、SCP Wiki、SCP:5K、RXSEND 均无隶属或授权关系；**不含 Minecraft 原版资源**。
+- **概念参考**：演出几何、着色器、时间轴均为原创实现，仅在概念上参考公开的 SCP 同人作品，不复制其美术、音频或文本。
+- **无担保**：按"现状"提供；演出含强白闪、镜头震荡与巨响，请提前告知同服玩家。
+- **下架**：权利人如有异议，开 Issue 联系，确认后立即移除。
 
 ## 致谢
 
