@@ -20,7 +20,7 @@
 
 ## 下载
 
-到 [Releases](../../releases) 找 **`1.12.2-r53`**（会标注 Pre-release）。**1.20.1 版在 [`main` 分支](../../tree/main)**。
+到 [Releases](../../releases) 找 **`v1.3.53-forge-1.12.2`**（会标注 Pre-release）。**1.20.1 版在 [`main` 分支](../../tree/main)**。
 
 ## 安装
 
@@ -91,6 +91,8 @@
 
 原 1.20.1 工程副本（`port-from/`）**没有放进本仓库**，需要对照请看 [`main` 分支](../../tree/main)。
 
+> **合规说明**：本分支已删除原先随 jar 打包的 10 个 Minecraft 原版音效（信标 / 紫水晶 / 监守者），`sounds.json` 置空。这些属于 Mojang 的游戏资源，不应随模组再分发。副作用：1.12.2 上自定义强调音效与"监守者音爆"层静音，落地巨响仍由原版雷声与爆炸声承担。
+
 ## 验证到什么程度
 
 **已做（离线）**
@@ -117,9 +119,14 @@ gradle build
 
 `tests/legacy/` 是 1.20.1 时代的数值回归用例，保留作对照；它们依赖旧工程的部分类，**不参与 1.12.2 的编译与打包**。`PORTING_NOTES.md` 提到的 `tools/check_port.py` 未随源码包提供。
 
-## 许可
+## 许可与合规
 
-**All Rights Reserved**。源码公开仅供查看与参考，未经作者许可请勿重新分发修改版。
+- **代码与素材**：**All Rights Reserved**，完整条款见 [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE)。允许游玩、分享官方发布页；**禁止**转载 jar、二次打包、商业使用。
+- **第三方组件**：**无内嵌第三方代码库**；素材与概念参考说明见 [THIRD-PARTY-NOTICES.md](https://github.com/WT1789aa/GOCDP/blob/main/THIRD-PARTY-NOTICES.md)。
+- **非官方声明**：个人同人作品，与 Mojang Studios / Microsoft、SCP Wiki、SCP:5K、RXSEND 均无隶属或授权关系；**不含 Minecraft 原版资源**。
+- **概念参考**：演出几何、着色器、时间轴均为原创实现，仅在概念上参考公开的 SCP 同人作品，不复制其美术、音频或文本。
+- **无担保**：按"现状"提供；演出含强白闪、镜头震荡与巨响，请提前告知同服玩家。
+- **下架**：权利人如有异议，开 Issue 联系，确认后立即移除。
 
 ## 致谢
 
