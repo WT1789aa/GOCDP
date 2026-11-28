@@ -1,6 +1,9 @@
 # GOC奇术打击 · 苍蓝仪式：巨型魔法阵
 
-> **1.12.2 移植版（缺乏测试，可能存在恶性 BUG）** —— 源码见 [`1.12.2` 分支](https://github.com/WT1789aa/GOCDP/tree/1.12.2)，下载见 [`1.12.2-r53` Release](https://github.com/WT1789aa/GOCDP/releases/tag/1.12.2-r53)。
+> **移植版（均缺乏测试，可能存在恶性 BUG）**
+>
+> - 1.12.2 Forge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.12.2) · [下载 1.12.2-r53](https://github.com/WT1789aa/GOCDP/releases/tag/1.12.2-r53)
+> - 1.21.11 NeoForge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.21.11) · [下载 1.21.11-r52](https://github.com/WT1789aa/GOCDP/releases/tag/1.21.11-r52)
 
 一条指令，在地图上召唤一场 **153.3 秒**的巨型魔法阵仪式：八色小阵逐层刻写 → 连线注能 → 主阵展开 → 半径 **200 格**的巨型阵 → **10 格粗的紫色光柱**触地，全服白屏、镜头震荡与巨响。
 
