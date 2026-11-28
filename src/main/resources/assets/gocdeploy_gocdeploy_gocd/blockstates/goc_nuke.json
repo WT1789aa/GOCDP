@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "half=lower,facing=north": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_lower" },
+    "half=lower,facing=east": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_lower", "y": 90 },
+    "half=lower,facing=south": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_lower", "y": 180 },
+    "half=lower,facing=west": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_lower", "y": 270 },
+    "half=upper,facing=north": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_upper" },
+    "half=upper,facing=east": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_upper", "y": 90 },
+    "half=upper,facing=south": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_upper", "y": 180 },
+    "half=upper,facing=west": { "model": "gocdeploy_gocdeploy_gocd:block/goc_nuke_upper", "y": 270 }
+  }
+}

@@ -1,0 +1,97 @@
+plugins { id 'java'; id 'net.minecraftforge.gradle' version '[6.0,6.2)' }
+version = '1.0.0-r51'
+group = 'cn.blockforge.generated.gocdeploygocdeploygocd'
+base { archivesName = 'gocdeploy-1.20.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft { mappings channel: 'official', version: '1.20.1' }
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    def props = [mod_id: 'gocdeploy_gocdeploy_gocd', mod_name: 'GOC奇术打击', mod_version: project.version,
+                 minecraft_version: '1.20.1', forge_version: '47.4.0']
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+jar.finalizedBy('reobfJar')
+
+// 使用真实游戏矩阵类做无窗口回归；构建安装包前必须通过。
+tasks.register('verifyWorldFrame', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.client.RitualWorldFrameTest'
+}
+tasks.register('verifyDissolveFrame', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.client.RitualDissolveFrameTest'
+}
+tasks.register('verifyRuneOrbitFrame', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.client.RitualRuneOrbitFrameTest'
+}
+tasks.register('verifyCommandTree', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.RitualCommandTreeTest'
+}
+tasks.register('verifyBeamGeometry', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.client.RitualBeamGeometryTest'
+}
+tasks.register('verifyCameraPacket', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.RitualCameraPacketTest'
+}
+tasks.register('verifyRuneInk', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.client.RitualRuneInkTest'
+}
+tasks.register('verifyGrandBand', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.RitualGrandBandTest'
+}
+// r50纯数值专项也纳入出包门槛，不依赖手动执行独立脚本。
+sourceSets.test.java {
+    srcDir 'tests'
+    include 'cn/**/*.java', 'RitualConvergenceTest.java', 'RitualOuterVortexTest.java', 'RitualOuterFramingTest.java',
+            'RitualDisintegrationTest.java', 'RitualCameraPathTest.java', 'RitualCameraFramingTest.java', 'RitualCameraTransitionsTest.java'
+}
+tasks.register('verifyConvergence', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'RitualConvergenceTest'
+}
+tasks.register('verifyOuterVortex', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'RitualOuterVortexTest'
+}
+tasks.register('verifyOuterFraming', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'RitualOuterFramingTest'
+}
+tasks.register('verifyDisintegrationFrame', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.blockforge.generated.gocdeploygocdeploygocd.client.RitualDisintegrationFrameTest'
+}
+tasks.register('verifyDisintegration', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'RitualDisintegrationTest'
+}
+['RitualCameraPathTest', 'RitualCameraFramingTest', 'RitualCameraTransitionsTest'].each { testName ->
+    tasks.register('verify' + testName, JavaExec) {
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = testName
+    }
+}
+tasks.named('jar') { dependsOn 'verifyWorldFrame', 'verifyDisintegrationFrame', 'verifyDisintegration', 'verifyRitualCameraPathTest', 'verifyRitualCameraFramingTest', 'verifyRitualCameraTransitionsTest', 'verifyDissolveFrame', 'verifyRuneOrbitFrame', 'verifyCommandTree', 'verifyBeamGeometry', 'verifyCameraPacket', 'verifyRuneInk', 'verifyGrandBand', 'verifyConvergence', 'verifyOuterVortex', 'verifyOuterFraming' }

@@ -1,0 +1,6 @@
+{
+  "parent": "gocdeploy_gocdeploy_gocd:block/goc_nuke_common",
+  "loader": "gocdeploy_gocdeploy_gocd:nuke_bbmodel",
+  "model": "gocdeploy_gocdeploy_gocd:models/block/goc_nuke.bbmodel",
+  "part": "upper"
+}

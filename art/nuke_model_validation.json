@@ -1,0 +1,80 @@
+{
+  "mesh_count": 224,
+  "face_count": 3206,
+  "faces_by_texture": {
+    "0": 2726,
+    "1": 48,
+    "3": 336,
+    "2": 96
+  },
+  "bounds": [
+    [
+      -8,
+      8
+    ],
+    [
+      0,
+      32
+    ],
+    [
+      -8,
+      8
+    ]
+  ],
+  "blocks": [
+    1,
+    2,
+    1
+  ],
+  "source_sha256": "560881218ac608844067e588f54827d7ac77a3d0d647c57b49ee70bd79b9b2a0",
+  "textures": [
+    {
+      "file": "src/main/resources/assets/gocdeploy_gocdeploy_gocd/textures/block/goc_nuke/armor.png",
+      "size": [
+        512,
+        128
+      ],
+      "alpha_range": [
+        255,
+        255
+      ],
+      "sha256": "59fdceb3a02646a50f761c071778e71a4850ec8ba73fad8b8a160495c40c0d04"
+    },
+    {
+      "file": "src/main/resources/assets/gocdeploy_gocdeploy_gocd/textures/block/goc_nuke/base.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_range": [
+        255,
+        255
+      ],
+      "sha256": "743b83111ec4dd6925fd3e53a48fee106443c1663d0f991afcd53e1e6df5067a"
+    },
+    {
+      "file": "src/main/resources/assets/gocdeploy_gocdeploy_gocd/textures/block/goc_nuke/sigil.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "sha256": "a65ddca3b70f06d4129f64a15e27e5445e0c1d49707f820a258a4f98f5a2ae7c"
+    },
+    {
+      "file": "src/main/resources/assets/gocdeploy_gocdeploy_gocd/textures/block/goc_nuke/core.png",
+      "size": [
+        512,
+        256
+      ],
+      "alpha_range": [
+        255,
+        255
+      ],
+      "sha256": "cb5905ce687caf29f64f8c5f5aad0d6b40c62aeadfc33d52c042a70e4329e87b"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="AutoMods"
+description='''GOC奇术打击：使用 /gocdeploy help 查看完整使用方法。/gocdeploy <x> <y> <z> auto {[camera:true]} 开启全服旁观运镜；auto 主阵高于落点130格，自选高度110–256格且禁止运镜，已移除sky/ground。保留跨维度部署及 /goctimedeploy 延迟预约。演出保留87秒水平法阵前奏、八色小阵、主阵、半径200格巨型阵与半径10格不透明纯紫光柱；153秒发射、153.3秒触地，全服白屏8秒并播放巨响。启动即真实雷雨、快速推进至午夜；触地后恢复昼夜规则并转晴。打击自身无伤害和方块破坏，真实雷雨遵循原版机制。运镜支持环绕和平移，最后仰视巨阵；移动锁定但可聊天、查看物品栏、打开菜单，切模式或取消仪式后解除。保留GOC奇术核弹原始模型及命令终端：30道凯撒密码验证启停，创造模式管理员分别配置命令，状态随世界保存。无需额外前置，多人客户端与服务器必须同步安装同版。'''
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="[${forge_version},)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.${mod_id}]]
+modId="minecraft"
+mandatory=true
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="BOTH"

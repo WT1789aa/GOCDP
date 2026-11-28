@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "gocdeploy_gocdeploy_gocd:block/goc_nuke/armor",
+    "material0": "gocdeploy_gocdeploy_gocd:block/goc_nuke/armor",
+    "material1": "gocdeploy_gocdeploy_gocd:block/goc_nuke/base",
+    "material2": "gocdeploy_gocdeploy_gocd:block/goc_nuke/sigil",
+    "material3": "gocdeploy_gocdeploy_gocd:block/goc_nuke/core"
+  }
+}

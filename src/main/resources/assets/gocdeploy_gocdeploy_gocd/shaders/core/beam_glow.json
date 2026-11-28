@@ -1,0 +1,11 @@
+{
+  "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1", "srcalpha": "1", "dstalpha": "0"},
+  "vertex": "gocdeploy_gocdeploy_gocd:beam_glow",
+  "fragment": "gocdeploy_gocdeploy_gocd:beam_glow",
+  "attributes": ["Position", "Color"],
+  "samplers": [],
+  "uniforms": [
+    {"name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]},
+    {"name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]}
+  ]
+}
