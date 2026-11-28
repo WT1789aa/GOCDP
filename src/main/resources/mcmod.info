@@ -1,0 +1,12 @@
+[
+  {
+    "modid": "gocdeploy_gocdeploy_gocd",
+    "name": "GOC奇术打击",
+    "description": "大型法阵演出、全员运镜、延迟部署与GOC奇术核弹命令终端。Forge 1.12.2 移植版。" ,
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "authorList": [
+      "AutoMods"
+    ]
+  }
+]

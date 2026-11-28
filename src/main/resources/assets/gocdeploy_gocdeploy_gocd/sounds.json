@@ -1,0 +1,55 @@
+{
+  "block.amethyst_block.chime": {
+    "sounds": [
+      {
+        "name": "gocdeploy_gocdeploy_gocd:block/amethyst/shimmer",
+        "volume": 0.2
+      }
+    ]
+  },
+  "block.beacon.activate": {
+    "sounds": [
+      {
+        "name": "gocdeploy_gocdeploy_gocd:block/beacon/activate"
+      }
+    ]
+  },
+  "block.beacon.power_select": {
+    "sounds": [
+      {
+        "name": "gocdeploy_gocdeploy_gocd:block/beacon/power1"
+      },
+      {
+        "name": "gocdeploy_gocdeploy_gocd:block/beacon/power2"
+      },
+      {
+        "name": "gocdeploy_gocdeploy_gocd:block/beacon/power3"
+      }
+    ]
+  },
+  "block.beacon.ambient": {
+    "sounds": [
+      {
+        "attenuation_distance": 7,
+        "name": "gocdeploy_gocdeploy_gocd:block/beacon/ambient",
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.warden.sonic_boom": {
+    "sounds": [
+      {
+        "name": "gocdeploy_gocdeploy_gocd:mob/warden/sonic_boom1"
+      },
+      {
+        "name": "gocdeploy_gocdeploy_gocd:mob/warden/sonic_boom2"
+      },
+      {
+        "name": "gocdeploy_gocdeploy_gocd:mob/warden/sonic_boom3"
+      },
+      {
+        "name": "gocdeploy_gocdeploy_gocd:mob/warden/sonic_boom4"
+      }
+    ]
+  }
+}

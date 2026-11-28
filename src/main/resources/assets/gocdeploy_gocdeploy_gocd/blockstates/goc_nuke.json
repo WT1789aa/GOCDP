@@ -1,0 +1,14 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "facing=north,half=lower": {"model": "gocdeploy_gocdeploy_gocd:lower.gocmesh"},
+    "facing=east,half=lower": {"model": "gocdeploy_gocdeploy_gocd:lower.gocmesh", "y": 90},
+    "facing=south,half=lower": {"model": "gocdeploy_gocdeploy_gocd:lower.gocmesh", "y": 180},
+    "facing=west,half=lower": {"model": "gocdeploy_gocdeploy_gocd:lower.gocmesh", "y": 270},
+    "facing=north,half=upper": {"model": "gocdeploy_gocdeploy_gocd:upper.gocmesh"},
+    "facing=east,half=upper": {"model": "gocdeploy_gocdeploy_gocd:upper.gocmesh", "y": 90},
+    "facing=south,half=upper": {"model": "gocdeploy_gocdeploy_gocd:upper.gocmesh", "y": 180},
+    "facing=west,half=upper": {"model": "gocdeploy_gocdeploy_gocd:upper.gocmesh", "y": 270},
+    "inventory": {"model": "gocdeploy_gocdeploy_gocd:item.gocmesh"}
+  }
+}
