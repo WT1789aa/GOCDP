@@ -2,8 +2,8 @@
 
 > **移植版（均缺乏测试，可能存在恶性 BUG）**
 >
-> - 1.12.2 Forge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.12.2) · [下载 1.12.2-r53](https://github.com/WT1789aa/GOCDP/releases/tag/1.12.2-r53)
-> - 1.21.11 NeoForge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.21.11) · [下载 1.21.11-r52](https://github.com/WT1789aa/GOCDP/releases/tag/1.21.11-r52)
+> - 1.12.2 Forge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.12.2) · [下载 v1.3.53-forge-1.12.2](https://github.com/WT1789aa/GOCDP/releases/tag/v1.3.53-forge-1.12.2)
+> - 1.21.11 NeoForge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.21.11) · [下载 v1.3.52-neoforge-1.21.11](https://github.com/WT1789aa/GOCDP/releases/tag/v1.3.52-neoforge-1.21.11)
 
 一条指令，在地图上召唤一场 **153.3 秒**的巨型魔法阵仪式：八色小阵逐层刻写 → 连线注能 → 主阵展开 → 半径 **200 格**的巨型阵 → **10 格粗的紫色光柱**触地，全服白屏、镜头震荡与巨响。
 
@@ -142,9 +142,14 @@ gradle build        # 会先跑一轮无窗口回归
 - 演出为纯视觉，不产生真实爆炸、伤害或方块变化；天气是**真实的**世界级天气，会自然生成原版闪电。
 - 完整流程主要验证于单人环境，多人服务器建议先在测试存档里跑一遍。
 
-## 许可
+## 许可与合规
 
-**All Rights Reserved**。源码公开仅供查看与参考，未经作者许可请勿重新分发修改版。
+- **代码与素材**：**All Rights Reserved**，完整条款见 [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE)。允许游玩、分享官方发布页；**禁止**转载 jar、二次打包、商业使用。
+- **第三方组件**：**无内嵌第三方代码库**；素材与概念参考说明见 [THIRD-PARTY-NOTICES.md](https://github.com/WT1789aa/GOCDP/blob/main/THIRD-PARTY-NOTICES.md)。
+- **非官方声明**：个人同人作品，与 Mojang Studios / Microsoft、SCP Wiki、SCP:5K、RXSEND 均无隶属或授权关系；**不含 Minecraft 原版资源**。
+- **概念参考**：演出几何、着色器、时间轴均为原创实现，仅在概念上参考公开的 SCP 同人作品，不复制其美术、音频或文本。
+- **无担保**：按"现状"提供；演出含强白闪、镜头震荡与巨响，请提前告知同服玩家。
+- **下架**：权利人如有异议，开 Issue 联系，确认后立即移除。
 
 ## 致谢
 
