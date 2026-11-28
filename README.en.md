@@ -124,11 +124,13 @@ Note: `gradle.properties` in the port branches contains Linux JDK paths (`/opt/j
 
 ## License & compliance
 
-- **Code and assets: All Rights Reserved.** See [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE). Playing and sharing the official release links is allowed; **redistributing jars, repacking or commercial use is not**.
+- **Code and assets: All Rights Reserved.** See [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE) (an [English version](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE.en.md) is provided as an **AI translation, unreviewed**; the Chinese text prevails). Playing and sharing the official release links is allowed; **redistributing jars, repacking or commercial use is not**.
 - **No third-party libraries** are bundled. Asset and concept-reference notes: [THIRD-PARTY-NOTICES.md](https://github.com/WT1789aa/GOCDP/blob/main/THIRD-PARTY-NOTICES.md).
 - **No Minecraft assets are redistributed.** Sound files bundled by early 1.12.2 builds (beacon / amethyst / warden) were removed in `1.3.53`; on 1.12.2 the custom accent sounds and the warden sonic-boom layer are therefore silent, while the impact boom still uses vanilla thunder and explosion.
+- **About the "GOC" name**: it is only a shorthand used in SCP-themed communities, not a reference to any real organization or fictional body. See §4 of [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE).
 - **No warranty.** Provided "as is"; back up your world.
 - **Takedown:** rights holders can open an Issue and the content will be removed.
+- **Contact & authorization**: GitHub Issues are kept for the record only (the author **may not see them for a long time**); if there is no reply, email <a17881789aa@163.com> or add QQ 2966994693. For redistribution / modpack / commercial licenses see [AUTHORIZATION.md](https://github.com/WT1789aa/GOCDP/blob/main/AUTHORIZATION.md).
 
 ## Credits
 
