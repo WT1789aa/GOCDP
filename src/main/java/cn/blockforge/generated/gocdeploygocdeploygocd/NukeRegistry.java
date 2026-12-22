@@ -2,12 +2,13 @@ package cn.blockforge.generated.gocdeploygocdeploygocd;
 
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -24,16 +25,24 @@ public final class NukeRegistry {
             () -> BlockEntityType.Builder.of(NukeBlockEntity::new, NUKE.get()).build(null));
     public static final RegistryObject<MenuType<NukeMenu>> NUKE_MENU = MENUS.register("goc_nuke", () -> IForgeMenuType.create(NukeMenu::new));
 
+    public static final RegistryObject<Item> HAT = ITEMS.register("christmas_hat", ChristmasHat::new);
+    private static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, GeneratedMod.MOD_ID);
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("gocdp", () ->
+            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+                    .title(Component.literal("GOCDP"))
+                    .icon(() -> NUKE_ITEM.get().getDefaultInstance())
+                    .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
+                    .build());
+
     public static void register(IEventBus bus) {
+        ScarBlocks.register(BLOCKS, ITEMS);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
-        bus.addListener(NukeRegistry::creativeTab);
+        TABS.register(bus);
         NukeNetwork.register();
-    }
-    private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(CreativeModeTabs.REDSTONE_BLOCKS)) event.accept(NUKE_ITEM);
     }
     private NukeRegistry() { }
 }

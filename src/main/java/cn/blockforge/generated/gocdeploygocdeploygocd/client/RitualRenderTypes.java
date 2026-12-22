@@ -15,7 +15,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.io.IOException;
 
-/** 深度测试开启，透明像素不写深度；主阵图集与构建符印均为静态贴图。 */
+/** 深度测试开启，透明像素不写深度；保留碎片图集与构建符印，主阵由独立笔画构成。 */
 final class RitualRenderTypes extends RenderStateShard {
     private static final ResourceLocation ATLAS = new ResourceLocation(GeneratedMod.MOD_ID,
             "textures/effect/ritual_atlas.png");
@@ -49,6 +49,46 @@ final class RitualRenderTypes extends RenderStateShard {
                     .setTransparencyState(GLOW).setCullState(NO_CULL)
                     .setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE)
                     .setOutputState(PARTICLES_TARGET).createCompositeState(false));
+
+    static ShaderInstance starSea;
+    static ShaderInstance refraction;
+    static final RenderType REFRACT = RenderType.create("goc_seal_refraction", DefaultVertexFormat.POSITION_COLOR_TEX,
+            VertexFormat.Mode.QUADS, 65536, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> refraction)).setTransparencyState(NO_TRANSPARENCY)
+                    .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE).setOutputState(MAIN_TARGET).createCompositeState(false));
+
+    static ShaderInstance bloom;
+    static final RenderType BLOOM = RenderType.create("goc_seal_bloom", DefaultVertexFormat.POSITION_COLOR_TEX,
+            VertexFormat.Mode.QUADS, 512, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> bloom)).setTransparencyState(GLOW)
+                    .setCullState(NO_CULL).setDepthTestState(NO_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE).setOutputState(MAIN_TARGET).createCompositeState(false));
+
+    static ShaderInstance rest;
+    static final RenderType REST = RenderType.create("goc_rest", DefaultVertexFormat.POSITION_COLOR_TEX,
+            VertexFormat.Mode.QUADS, 512, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> rest)).setTransparencyState(NO_TRANSPARENCY)
+                    .setCullState(NO_CULL).setDepthTestState(NO_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE).setOutputState(MAIN_TARGET).createCompositeState(false));
+
+    static ShaderInstance lens;
+    static final RenderType LENS = RenderType.create("goc_seal_lens", DefaultVertexFormat.POSITION_COLOR_TEX,
+            VertexFormat.Mode.QUADS, 65536, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> lens)).setTransparencyState(NO_TRANSPARENCY)
+                    .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE).setOutputState(MAIN_TARGET).createCompositeState(false));
+
+    static void beamProfile(org.joml.Matrix4f local,float bottom,float top,float radius,float ticks) {
+        var view=new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(local);
+        var a=view.transformPosition(new org.joml.Vector3f(0,bottom,0));
+        var b=view.transformPosition(new org.joml.Vector3f(0,top,0));
+        for (int i=0;i<2;i++) {
+            var shader=i==0?opaqueBeamShader:beamGlowShader;
+            shader.safeGetUniform("BeamBase").set(a.x,a.y,a.z,radius);
+            shader.safeGetUniform("BeamTip").set(b.x,b.y,b.z,ticks);
+        }
+    }
 
     private static ShaderInstance opaqueBeamShader;
     private static ShaderInstance beamGlowShader;
@@ -115,6 +155,46 @@ final class RitualRenderTypes extends RenderStateShard {
             event.registerShader(new ShaderInstance(event.getResourceProvider(),
                     new ResourceLocation(GeneratedMod.MOD_ID, "beam_glow"), DefaultVertexFormat.POSITION_COLOR),
                     shader -> beamGlowShader = shader);
+            starSea = null;
+            try {
+                event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        new ResourceLocation(GeneratedMod.MOD_ID,"star_sea"),DefaultVertexFormat.POSITION),
+                        shader -> starSea=shader);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().warn("GOCDP: 星海着色器不可用，启用不透明备用画面",unavailable);
+            }
+            bloom = null;
+            try {
+                event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        new ResourceLocation(GeneratedMod.MOD_ID, "seal_bloom"), DefaultVertexFormat.POSITION_COLOR_TEX),
+                        shader -> bloom = shader);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().warn("GOCDP: 阵面柔光不可用，保留笔画发光", unavailable);
+            }
+            rest = null;
+            try {
+                event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        new ResourceLocation(GeneratedMod.MOD_ID, "rest"), DefaultVertexFormat.POSITION_COLOR_TEX),
+                        shader -> rest = shader);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().warn("GOCDP: 休止符后处理不可用，保留空间几何", unavailable);
+            }
+            lens = null;
+            try {
+                event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        new ResourceLocation(GeneratedMod.MOD_ID, "seal_lens"), DefaultVertexFormat.POSITION_COLOR_TEX),
+                        shader -> lens = shader);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().warn("GOCDP: 蓝阵和巨阵透镜不可用，保留独立分层和自发光", unavailable);
+            }
+            refraction = null;
+            try {
+                event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        new ResourceLocation(GeneratedMod.MOD_ID, "seal_refraction"), DefaultVertexFormat.POSITION_COLOR_TEX),
+                        shader -> refraction = shader);
+            } catch (IOException | RuntimeException unavailable) {
+                com.mojang.logging.LogUtils.getLogger().warn("GOCDP: 背景折射不可用，保留阵面几何波纹", unavailable);
+            }
         }
     }
 

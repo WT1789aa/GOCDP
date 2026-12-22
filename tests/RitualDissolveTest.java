@@ -10,7 +10,7 @@ public final class RitualDissolveTest {
     }
     public static void main(String[] args) {
         check(RitualSequence.IMPACT_TICK == 3066, "仍在153.3秒触地");
-        check(RitualSequence.TOTAL_TICKS == 3156, "不延长总时长");
+        check(RitualSequence.TOTAL_TICKS == 3366, "含触地后15秒");
         check(RitualPrelude.SEED_COMPLETE == 300 && RitualPrelude.RISE_START == 400
                 && RitualPrelude.LARGE_COMPLETE == 840 && RitualPrelude.UNFOLD_START == 1040,
                 "前奏构建与等待保持原值");

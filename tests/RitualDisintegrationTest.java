@@ -57,7 +57,8 @@ public final class RitualDisintegrationTest {
             float age=RitualConvergence.birth(source,slot);
             Point from=RitualConvergence.source(source,slot,130,194);
             float y=source==RitualConvergence.MAIN?130:RitualTimeline.satelliteHeight(age,source,130,194);
-            check(from.y()>=y && from.y()<=y+8,"符文从已抬升的真实阵纹出发");
+            y += RitualConvergence.sourceLift(source, slot);
+            check(from.y()>=y-0.0001 && from.y()<=y+8,"符文从已抬升的真实阵纹出发");
             check(distance(from,RitualConvergence.mote(age,source,slot,130,194).point())<0.0001,"剥离纹路与粒子起点衔接");
         }
         System.out.println("r51解离数值回归通过："+checks+"项断言。");

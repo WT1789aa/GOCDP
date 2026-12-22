@@ -30,7 +30,7 @@ public final class RitualDissolve {
         return progress(age, RitualConvergence.START, RitualTimeline.PREVIOUS_SEALS_END_TICK);
     }
 
-    /** 发射前收束外缘，核心仍清晰；白屏和打击时间保持不变，余光在原清理刻前熄灭。 */
+    /** 发射前收束外缘，核心仍清晰；触地后各层的独立退场由客户端按笔画处理。 */
     public static float grand(float age) {
         if (age < RitualTimeline.BEAM_START_TICK) {
             return 0.32F * smooth(progress(age, RitualTimeline.BEAM_START_TICK - 40,

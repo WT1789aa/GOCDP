@@ -29,11 +29,7 @@ public final class RitualTimeline {
     public static final float GRAND_DEGREES_PER_SECOND = 10.0F;
     public static final int DESCENT_TICKS = 6;
     public static final int IMPACT_TICK = BEAM_START_TICK + DESCENT_TICKS;
-    public static final int FLASH_HOLD_TICKS = 90;
-    public static final int FLASH_FADE_TICKS = 70;
-    public static final int FLASH_TICKS = FLASH_HOLD_TICKS + FLASH_FADE_TICKS;
-    // 世界内法阵仍按原时间清理；独立白屏不随场景移除而提前结束。
-    public static final int AFTER_IMPACT_TICKS = 90;
+    public static final int AFTER_IMPACT_TICKS = 300;
     public static final int TOTAL_TICKS = IMPACT_TICK + AFTER_IMPACT_TICKS;
     public static final int COOLDOWN_TICKS = 200;
     public static final float RADIUS = 35.0F;
@@ -179,13 +175,6 @@ public final class RitualTimeline {
         if (elapsed < 0 || elapsed >= SHOCK_TICKS) return 0;
         float remaining = 1 - elapsed / SHOCK_TICKS;
         return remaining * remaining;
-    }
-
-    /** 前4.5秒完全纯白，随后3.5秒线性渐出；镜头震荡仍在2.5秒结束。 */
-    public static float flashAlpha(float elapsed) {
-        if (elapsed < 0 || elapsed >= FLASH_TICKS) return 0;
-        if (elapsed <= FLASH_HOLD_TICKS) return 1;
-        return (FLASH_TICKS - elapsed) / FLASH_FADE_TICKS;
     }
 
     public static float clamp(float value) {

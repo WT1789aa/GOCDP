@@ -12,7 +12,7 @@ Copyright © 2026 WT1789aa (GitHub: https://github.com/WT1789aa). All rights res
 
 This license applies to the mod source code, build scripts, models, textures, shaders, documentation and preview images in this repository (the "Project").
 
-Third-party components are licensed under their own terms — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Their terms take precedence over this license.
+Third-party components are licensed under their own terms — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Their terms take precedence over this license. This license does not restrict rights under applicable law or the GitHub Terms of Service, including viewing and forking a public repository on GitHub.
 
 ## 2. Permitted without further permission
 
@@ -24,7 +24,7 @@ Third-party components are licensed under their own terms — see [THIRD-PARTY-N
 ## 3. Prohibited without the author's written permission
 
 1. Redistributing the Project or modified versions of it: re-uploading the jar, repacking, mirroring to other download sites or cloud drives, or charging for proxy installation / re-download.
-2. **Other than the showing permitted by §2(3)**, using the Project itself (code, assets, build artifacts) commercially: paid modpacks, paid mod distribution, paid "licenses", or paid services whose selling point is the Project.
+2. **Except for the displays and server use expressly permitted in §2(3) and §2(4)**, using the Project itself (code, assets, build artifacts) commercially: paid modpacks, paid mod distribution, paid "licenses", or paid services whose selling point is the Project.
 3. Removing or altering copyright notices, this license, or source attribution.
 4. Extracting the Project's assets (textures, models, shaders, preview images) for use in other works.
 5. Using the Project's name, author ID or icon in a way that suggests partnership, agency or official status with the author.
@@ -37,9 +37,9 @@ The Project is an unofficial, personal fan work. It is not affiliated with, spon
 
 MINECRAFT is a trademark of Mojang Synergies AB. The name is mentioned only to describe compatibility; no authorization is granted or implied.
 
-**About "GOC" in the name:** it is used only as a shorthand common in SCP-themed communities, as a code name for this work. It does not represent any real organization, game or fictional body, and does not imply any connection with any project, team or brand of the same name. If the name conflicts with an existing one, the author is willing to discuss renaming.
+See [third-party notices](THIRD-PARTY-NOTICES.md) for the GOC theme and references. This project does not represent any organization, team or brand of that name.
 
-The Project **does not contain any original Minecraft assets** (sounds, textures, models). It only calls functionality the game already provides, through public Forge / NeoForge APIs. You must own Minecraft legally to play it.
+You must own Minecraft legally to play. Install the game and loader separately.
 
 ## 5. Health and safety
 
@@ -75,7 +75,7 @@ Infringing content will be removed, or license requests answered, once confirmed
 
 ## 10. Third-party components
 
-The Project **bundles no third-party code libraries** (no JLayer, no Vorbis, no Mixin extensions), so no third-party license obligations apply. Asset provenance and concept references are documented in THIRD-PARTY-NOTICES.md.
+This license covers only rights the author can grant. Third-party code, assets and adaptations are subject to their applicable terms. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## 11. Language
 

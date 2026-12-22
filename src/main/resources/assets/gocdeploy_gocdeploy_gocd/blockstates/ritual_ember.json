@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "gocdeploy_gocdeploy_gocd:block/ritual_ember"
+    },
+    "lit=false": {
+      "model": "gocdeploy_gocdeploy_gocd:block/ritual_ember_cold"
+    }
+  }
+}

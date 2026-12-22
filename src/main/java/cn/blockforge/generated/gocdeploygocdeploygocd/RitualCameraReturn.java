@@ -2,8 +2,7 @@ package cn.blockforge.generated.gocdeploygocdeploygocd;
 
 /** 演出结束后的独立回位轨道；位置走直线，起止缓动，不再绕法阵或添加分镜。 */
 public final class RitualCameraReturn {
-    public static final int START_TICK = Math.max(RitualSequence.TOTAL_TICKS,
-            RitualSequence.IMPACT_TICK + RitualTimeline.FLASH_TICKS);
+    public static final int START_TICK = RitualSequence.TOTAL_TICKS;
     public static final int MIN_TICKS = 10;
     public static final int MAX_TICKS = 50;
     public static final double MAX_DISTANCE = 512;
@@ -31,6 +30,9 @@ public final class RitualCameraReturn {
             return new Frame(mix(from.x, to.x, t), mix(from.y, to.y, t), mix(from.z, to.z, t),
                     (float) (from.yaw + yawDelta * t), (float) mix(from.pitch, to.pitch, t));
         }
+    }
+    public static boolean inRange(double distanceSquared) {
+        return distanceSquared <= MAX_DISTANCE * MAX_DISTANCE;
     }
     public static int duration(double distance) {
         if (!Double.isFinite(distance)) return MAX_TICKS;

@@ -33,9 +33,11 @@ assert 'new Prepared(false, sealHeight, sealHeight, options.camera(), options.we
 # 即时、预约提交和到期启动继续共用同一验证方法。
 assert 'Prepared prepared = prepare(level, position, requestedMode, requestedHeight, options);' in submit
 assert submit.index('Prepared prepared = prepare(') < submit.index('if (delay > 0)')
-assert 'start(level, position, prepared, now)' in submit
+assert 'start(level, position, prepared, now, preview)' in submit
+assert 'preview ? now - RitualSequence.GRAND_START_TICK : now' in server
+assert 'Commands.literal("gocdeploytest")' in server
 assert 'prepare(level, pending.position, pending.mode, pending.height, pending.options)' in pending
-assert 'start(level, pending.position, prepared, now)' in pending
+assert 'start(level, pending.position, prepared, now, false)' in pending
 assert 'checkCooldown(key, now)' in submit and 'checkCooldown(key, now)' in pending
 assert 'ACTIVE.size() + PENDING.size() >= RitualConfig.MAX_ACTIVE.get()' in submit
 assert 'PENDING.contains(key)' in submit

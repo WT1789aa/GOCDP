@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "gocdeploy_gocdeploy_gocd:block/burnt_jungle_log"
+    },
+    "axis=x": {
+      "model": "gocdeploy_gocdeploy_gocd:block/burnt_jungle_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "gocdeploy_gocdeploy_gocd:block/burnt_jungle_log",
+      "x": 90
+    }
+  }
+}

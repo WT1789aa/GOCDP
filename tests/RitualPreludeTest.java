@@ -16,15 +16,14 @@ public final class RitualPreludeTest {
         check(RitualSequence.PRELUDE_TICKS == 1740, "前奏严格1740刻");
         check(RitualSequence.BEAM_START_TICK == 3060, "153秒开始下降");
         check(RitualSequence.IMPACT_TICK == 3066, "153.3秒触地");
-        check(RitualSequence.TOTAL_TICKS == 3156, "触地后4.5秒场景清理");
-        check(RitualSequence.IMPACT_TICK + RitualTimeline.FLASH_TICKS == 3226, "原8秒白屏保持");
+        check(RitualSequence.TOTAL_TICKS == 3366, "触地后15秒场景清理");
         check(RitualSequence.SATELLITE_BUILD_TICKS == 1935, "八阵完整构建仍用195刻");
         check(RitualSequence.CHANNEL_START_TICK == 2095 && RitualSequence.SUMMON_TICKS == 2340, "八阵8秒等待和30秒引导不改");
         check(RitualSequence.BUILD_TICKS == 2740 && RitualSequence.GRAND_COMPLETE_TICK == 2890, "主阵与巨型阵顺延");
         for (int age = 0; age < RitualTimeline.TOTAL_TICKS; age++)
             close(RitualSequence.originalAge(age + 1740), age, "后续逐刻沿用原相对年龄");
-        check(!RitualSequence.alive(-1) && RitualSequence.alive(0) && RitualSequence.alive(3155)
-                && !RitualSequence.alive(3156), "完整场景寿命边界");
+        check(!RitualSequence.alive(-1) && RitualSequence.alive(0) && RitualSequence.alive(3365)
+                && !RitualSequence.alive(3366), "完整场景寿命边界");
         close(RitualPrelude.SEED_RADIUS, 4, "初始阵半径4格");
         close(RitualPrelude.SEED_HEIGHT, 10, "初始阵在坐标上方10格");
         close(RitualPrelude.LARGE_HEIGHT, 40, "较大阵在坐标上方40格");

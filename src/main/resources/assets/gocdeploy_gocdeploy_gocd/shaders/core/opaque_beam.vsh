@@ -6,7 +6,9 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 out vec3 beamColor;
 
+out vec3 eyePos;
 void main() {
+    eyePos=(ModelViewMat*vec4(Position,1.)).xyz;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     beamColor = Color.rgb;
 }

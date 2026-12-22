@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** 只传输小型状态快照；不在网络中发送贴图或粒子。 */
 public final class RitualNetwork {
-    private static final String PROTOCOL = "9";
+    private static final String PROTOCOL = "12";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(GeneratedMod.MOD_ID, "ritual"), () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -190,6 +190,10 @@ public final class RitualNetwork {
     }
 
     public static void register() {
+        CHANNEL.registerMessage(5,ScarClamp.class,ScarClamp::encode,ScarClamp::decode,
+                ScarClamp::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(4, ScarSync.class, ScarSync::encode, ScarSync::decode,
+                ScarSync::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(0, Snapshot.class, Snapshot::encode, Snapshot::decode,
                 Snapshot::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(1, Impact.class, Impact::encode, Impact::decode,

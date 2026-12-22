@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "gocdeploy_gocdeploy_gocd:charred_planks",
+    "gocdeploy_gocdeploy_gocd:burnt_oak_log",
+    "gocdeploy_gocdeploy_gocd:burnt_spruce_log",
+    "gocdeploy_gocdeploy_gocd:burnt_birch_log",
+    "gocdeploy_gocdeploy_gocd:burnt_jungle_log",
+    "gocdeploy_gocdeploy_gocd:burnt_acacia_log",
+    "gocdeploy_gocdeploy_gocd:burnt_dark_oak_log",
+    "gocdeploy_gocdeploy_gocd:burnt_mangrove_log",
+    "gocdeploy_gocdeploy_gocd:burnt_cherry_log",
+    "gocdeploy_gocdeploy_gocd:burnt_bamboo_log"
+  ]
+}

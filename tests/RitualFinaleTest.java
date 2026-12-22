@@ -8,7 +8,7 @@ public final class RitualFinaleTest {
         check(RitualSequence.GRAND_START_TICK == 2790, "巨阵139.5秒开始");
         check(RitualFinale.SHAKE_END == 3030, "151.5秒停止震荡");
         check(RitualSequence.BEAM_START_TICK - RitualFinale.SHAKE_END == 30, "停止后完整预留1.5秒");
-        check(RitualSequence.IMPACT_TICK == 3066 && RitualSequence.TOTAL_TICKS == 3156, "触地和结束时间不变");
+        check(RitualSequence.IMPACT_TICK == 3066 && RitualSequence.TOTAL_TICKS == 3366, "触地及新结束时间");
         check(RitualTimeline.BEAM_RADIUS == 10, "原半径5格再扩大5格");
         check(RitualGrandSeal.BEAM_COLOR == RitualGrandSeal.BEAM_CORE_COLOR, "柱身和核心必须同色");
         check(RitualGrandSeal.BEAM_COLOR == 0xDDADFF, "柱身及附属光效统一为高亮淡紫色");
@@ -24,6 +24,6 @@ public final class RitualFinaleTest {
             check(RitualFinale.beamRadius(age) == 10, "整个下降过程维持十格半径");
         check(RitualFinale.beamRadius(RitualFinale.BEAM_END) == 0, "原收尾时刻结束柱体");
         check(RitualFinale.beamRadius(RitualTimeline.BEAM_START_TICK - 1) == 0, "不可提前发射");
-        System.out.println("最终演出回归通过：原总时长、十格半径、淡紫同色、全服轻震30刻静止间隔。");
+        System.out.println("最终演出回归通过：新总时长、十格半径、淡紫同色、全服轻震30刻静止间隔。");
     }
 }

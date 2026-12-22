@@ -92,7 +92,7 @@ assert "mc.particleEngine.createParticle(type, x, y, z, dx, dy, dz)" in blue_par
 assert "particle.setColor(0.15F, 0.55F, 1.0F);" in blue_particle
 assert "animated.setFadeColor(0x268CFF);" in blue_particle, "星屑淡出阶段也必须保持蓝色"
 assert "FLYING_RUNES" not in blue_particle
-construction_particles = client_source.split("private static void constructionParticles(", 1)[1].split("private static void impactParticles(", 1)[0]
+construction_particles = client_source.split("private static void constructionParticles(", 1)[1].split("private static void impact(", 1)[0]
 assert "mc.level.addParticle(" not in construction_particles, "构建星屑必须统一经带淡出配色的入口"
 assert construction_particles.count("blueConstructionParticle(mc,") == 3
 assert construction_particles.count("satelliteConstructionParticle(mc,") == 1, "只保留飞行符文伴火，不持续喷出小阵碎屑"
@@ -132,32 +132,13 @@ assert "trackPreviousSealParticle(visual," not in purple_particle
 beam_dust = client_source.split("DustParticleOptions BEAM_DUST =", 1)[1].split("private static ClientLevel world", 1)[0]
 assert beam_dust.count("RitualGrandSeal.BEAM_COLOR") == 3
 assert particles.count("blueConstructionParticle(mc,") == 3
-impact_particles = client_source.split("private static void impactParticles(", 1)[1].split("private static void impact(", 1)[0]
-assert "blueConstructionParticle(" not in impact_particles, "爆炸粒子不改色"
-assert "ParticleTypes.FLASH" in impact_particles
-# 白屏只在帧末绘制一次，不能依赖受F1控制的GUI事件；震荡仍在独立镜头事件中执行。
-assert "RenderGuiEvent" not in client_source and "RenderGuiOverlayEvent" not in client_source
-flash_source = client_source.split("public static void flash(TickEvent.RenderTickEvent event)", 1)[1].split("@SubscribeEvent", 1)[0]
-assert "event.phase != TickEvent.Phase.END" in flash_source
-assert "mc.level == null || mc.player == null || mc.noRender" in flash_source
-assert "mc.isPaused() ? 0 : event.renderTickTime" in flash_source
-assert "RitualTimeline.flashAlpha(elapsed)" in flash_source
-assert "hideGui" not in flash_source and "SCENES" not in flash_source
-assert "RenderSystem.getProjectionMatrix()" in flash_source
-assert "VertexSorting.ORTHOGRAPHIC_Z" in flash_source
-assert "modelView.setIdentity();" in flash_source
-assert "RenderSystem.setShaderColor(1, 1, 1, 1);" in flash_source
-assert flash_source.count("graphics.fill(") == 1 and "graphics.flush();" in flash_source
-assert "finally" in flash_source and "modelView.popPose();" in flash_source
-assert "RenderSystem.setProjectionMatrix(projection, sorting);" in flash_source
-shake_source = client_source.split("public static void shake(ViewportEvent.ComputeCameraAngles event)", 1)[1].split("private static float distanceVolume(", 1)[0]
-assert "mc.options.hideGui" not in shake_source and "SCENES" not in shake_source
-assert "RitualTimeline.shockStrength(elapsed)" in shake_source
-assert all(f"event.set{angle}(" in shake_source for angle in ("Yaw", "Pitch", "Roll"))
-# F1切换和场景清理均不得重置冲击时钟，只有新冲击、退出及切换世界会更新它。
-assert client_source.count("shockStarted =") == 3
-assert "shockStarted = ticks;" in client_source
-assert "shockStarted = -1000;" in client_source.split("private static void clear()", 1)[1]
+assert "ParticleTypes.FLASH" not in client_source
+assert "shockStarted" not in client_source and "public static void flash(" not in client_source
+rest = (client / "RestEffects.java").read_text()
+assert "ClipContext.Block.VISUAL" in rest and "Impact.at(" in rest
+assert "RestEffects.background(" in renderer and "RitualRenderTypes.REST" in (client / "RitualRefraction.java").read_text()
+assert "RitualTimeline.shockStrength(t)" in client_source
+assert all(f"event.set{angle}(" in client_source for angle in ("Yaw", "Pitch", "Roll"))
 # 服务器、几何光柱、环流和粒子必须共同使用独立发射边界，不挪动构建完成时间。
 assert "boolean beam = age >= RitualTimeline.BEAM_START_TICK;" in particles
 assert "age >= RitualTimeline.BUILD_TICKS" not in renderer
@@ -190,7 +171,7 @@ assert "age >= RitualTimeline.IMPACT_TICK && IMPACT_SENT.add(scene.id)" in serve
 main_seal = renderer.split("private static void drawSeal(", 1)[1].split("private static void drawGrandSeal(", 1)[0]
 charge_rings = renderer.split("private static void drawChargeRings(", 1)[1].split("private static void drawBeamRings(", 1)[0]
 beam_rings = renderer.split("private static void drawBeamRings(", 1)[1].split("private static void drawSatellite(", 1)[0]
-beam_geometry = renderer.split("private static void drawBeam(", 1)[1].split("private static void drawFragments(", 1)[0]
+beam_geometry = renderer.split("private static void drawBeam(", 1)[1].split("private static void drawChargeRings(", 1)[0]
 for old_effect in (main_seal, charge_rings):
     assert "RitualTimeline.previousSealsAlpha(age)" in old_effect
     assert "previous <= 0" in old_effect
@@ -202,10 +183,10 @@ assert "float radius = RitualFinale.beamRadius(age);" in beam_geometry
 beam_mesh = (client / 'RitualBeamRenderer.java').read_text()
 solid_mesh = beam_mesh.split('static void solid(', 1)[1].split('static void glow(', 1)[0]
 assert 'RitualBeamRenderer.solid(out, pose.last().pose(), bottom, top, radius)' in beam_geometry
-assert 'cap(out, matrix, ax, az, bx, bz, bottom)' in solid_mesh and 'cap(out, matrix, ax, az, bx, bz, top)' in solid_mesh
+assert 'cap(out, matrix, ax, az, bx, bz, bottom, brightness)' in solid_mesh and 'cap(out, matrix, ax, az, bx, bz, top, brightness)' in solid_mesh
 assert 'int color = RitualFinale.BEAM_COLOR;' in beam_mesh
 assert "RitualGrandSeal.BEAM_CORE_COLOR" not in beam_geometry + beam_mesh, "不保留浅色十字芯"
-assert solid_mesh.count(', 1);') == 8, '柱身和两端的每个顶点必须完全不透明'
+assert solid_mesh.count(', 1, brightness);') == 8, '柱身和两端的每个顶点必须完全不透明'
 assert "tex(" not in beam_geometry and "alpha" not in beam_geometry, "柱身每个顶点都完全不透明"
 assert "RitualGrandSeal.BEAM_COLOR" in beam_rings
 # r35柱体为无纹理纯紫实体，不再复用旧半透明图集；蓝色主阵与冲击碎片独立。
@@ -213,11 +194,11 @@ assert "drawBeam(texture," not in renderer
 assert "drawBeam(beam, pose, visual, age, farFade);" in renderer
 assert "BUFFERS.getBuffer(RitualRenderTypes.PURPLE_BEAM)" in renderer
 assert "BUFFERS.endBatch(RitualRenderTypes.PURPLE_BEAM);" in renderer
-assert "drawFragments(texture, pose, visual, age, farFade);" in renderer
+assert "visual.rest.draw(BUFFERS,pose,event.getCamera(),t,top,farFade,f,processed);" in renderer
 beam_type = render_types.split("private static RenderType solidBeam(", 1)[1].split("static final RenderType EARTH_RUNES", 1)[0]
 assert 'new ShaderStateShard(() -> opaqueBeamShader)' in beam_type
 opaque_fragment = (shader_dir / 'opaque_beam.fsh').read_text()
-assert 'fragColor = vec4(beamColor, 1.0)' in opaque_fragment
+assert 'fragColor=vec4(light*beamColor.b,1.)' in opaque_fragment
 assert '"blend"' not in (shader_dir / 'opaque_beam.json').read_text(), '不透明着色器不得重新开启透明混合'
 assert "NO_TRANSPARENCY" in beam_type and "COLOR_DEPTH_WRITE" in beam_type
 assert "TextureStateShard" not in beam_type
@@ -254,7 +235,7 @@ assert 'start(' not in waiting and 'syncAll(' not in waiting and 'ACTIVE.add(' n
 startup = server_source.split('private static boolean startPending(', 1)[1].split('private static void notifyRequester(', 1)[0]
 assert 'PENDING.pollDue(now)' in startup
 assert 'prepare(level, pending.position, pending.mode, pending.height, pending.options)' in startup
-assert 'start(level, pending.position, prepared, now)' in startup, "到期后从年龄0完整启动"
+assert 'start(level, pending.position, prepared, now, false)' in startup, "到期后从年龄0完整启动"
 assert 'catch (CommandSyntaxException exception)' in startup, "失效预约不能打断服务器 tick"
 assert 'server.getLevel(key.dimension)' in startup and 'checkCooldown(key, now)' in startup
 assert 'PENDING.removeIf(key -> key.dimension.equals(source.getLevel().dimension()))' in server_source
@@ -284,7 +265,7 @@ assert "RitualSatelliteStyle.radius(index)" in satellite_source
 assert "path.reveal(progress)" in satellite_source and "path.sample(reveal)" in satellite_source
 assert "seal(" not in satellite_source and "ring(" not in satellite_source
 assert "RitualTimeline.SATELLITE_RADIUS" not in renderer + client_source
-satellite_particles = client_source.split("private static void satelliteParticles(", 1)[1].split("private static void impactParticles(", 1)[0]
+satellite_particles = client_source.split("private static void satelliteParticles(", 1)[1].split("private static void impact(", 1)[0]
 local_motes = renderer.split("private static void drawSatelliteMotes(", 1)[1].split("private static void glyph(", 1)[0]
 assert "RitualSatelliteStyle.outline(index)" in local_motes and "path.sample(build < 1 ? reveal : phase)" in local_motes
 assert "RitualSatelliteStyle.color(index)" in local_motes, "局部固定光点仍沿真实阵纹且保持来源色"

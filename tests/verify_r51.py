@@ -42,7 +42,7 @@ public final class R51CameraDistanceCheck {
         check(!RitualCameraPath.overview(1300)&&!RitualCameraPath.overview(1400),"新增完整六秒特写");
         check(RitualCameraPath.sample(1300,130).targetY()==125,"新镜头对准上层羽带");
         check(RitualCameraPath.transitionInto(RitualCameraPath.shotIndex(1300)),"相邻近景需外弧平滑过渡");
-        check(RitualSequence.TOTAL_TICKS==3156&&RitualConvergence.START==1000&&RitualConvergence.END==1170,"时长与消散窗口不变");
+        check(RitualSequence.TOTAL_TICKS==3366&&RitualConvergence.START==1000&&RitualConvergence.END==1170,"时长与消散窗口不变");
         System.out.println("r51景别专项通过：所有漩涡全景及原近景收近、新增上层特写和过渡、原时序。");
     }
 }'''

@@ -40,18 +40,24 @@ public final class RitualCameraClient {
         state = packet;
         received = ticks;
     }
-    private static boolean active() {
+    static boolean active() {
         Minecraft mc = Minecraft.getInstance();
         return state != null && mc.level != null && mc.player != null && mc.player.isSpectator()
                 && mc.level.dimension().location().equals(state.dimension()) && ticks - received <= 100;
     }
     public static boolean watching(java.util.UUID id) { return active() && state.id().equals(id); }
     private static float age(float partial) {
-        return state.scene().age() + Math.min(25, ticks - received + partial);
+        float age = state.scene().age() + Math.min(25, ticks - received + partial);
+        var scene=RitualClient.SCENES.get(state.id());
+        if (scene!=null && age>=cn.blockforge.generated.gocdeploygocdeploygocd.RitualSequence.IMPACT_TICK)
+            return scene.sceneAge(partial);
+        return age;
     }
     private static RitualCameraReturn.Frame frame(float partial) {
         if (state.returning() != null)
             return state.returning().sample(state.returnAge() + ticks - received + partial);
+        var overview=ScarView.overview(state.id(),partial);
+        if(overview!=null)return overview;
         RitualCameraPath.Pose pose = RitualCameraPath.sample(age(partial), state.scene().sealHeight());
         var scene = state.scene();
         return new RitualCameraReturn.Frame(scene.x() + pose.x(), scene.y() + pose.y(), scene.z() + pose.z(),

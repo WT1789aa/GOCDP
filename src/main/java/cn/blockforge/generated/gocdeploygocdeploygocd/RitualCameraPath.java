@@ -75,8 +75,12 @@ public final class RitualCameraPath {
                         new Key(300, 4, grand - 10, 705.068), new Key(292, 4, grand - 10, 750.068)),
                 detail(RitualSequence.GRAND_START_TICK + 126, RitualSequence.BEAM_START_TICK - 24,
                         new Key(116, 4, grand, 750.068), new Key(76, 4, grand, 802.068)),
-                wide(RitualSequence.BEAM_START_TICK - 24, RitualSequence.TOTAL_TICKS,
-                        new Key(300, 4, grand - 10, 802.068), new Key(292, 4, grand - 10, 831.068))
+                wide(RitualSequence.BEAM_START_TICK - 24, RitualSequence.IMPACT_TICK+2,
+                        new Key(300, 4, grand - 10, 802.068), new Key(300-8*32./120, 4, grand - 10, 802.068+29*32./120)),
+                detail(RitualSequence.IMPACT_TICK+2, RitualSequence.IMPACT_TICK+50,
+                        new Key(98, 28, 31, 802.068+29*32./120), new Key(93, 25, 35, 821.068)),
+                wide(RitualSequence.IMPACT_TICK+50, RitualSequence.TOTAL_TICKS,
+                        new Key(300, 4, grand - 10, 821.068), new Key(292, 4, grand - 10, 886.068))
         };
     }
 
@@ -146,6 +150,12 @@ public final class RitualCameraPath {
         int current = index(time, shots);
         Shot shot = shots[current];
         Key value = key(shot, time);
+        if (shot.start==RitualSequence.IMPACT_TICK+2) {
+            double t=time-RitualSequence.IMPACT_TICK;
+            // 21 ticks to settle; lock composition during collapse, hold and break.
+            double travel=Math.min(t-2,21);
+            value=key(shot,shot.start+travel*(shot.end-shot.start)/21.);
+        }
         // 将后续整镜角度放到同一圈，避免过渡接缝出现360度数值跳变。
         double angleOffset = 0;
         for (int i = 1; i <= current; i++) {

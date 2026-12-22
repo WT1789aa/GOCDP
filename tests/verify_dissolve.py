@@ -32,7 +32,7 @@ prelude = code('client/RitualPreludeRenderer')
 effect = code('client/RitualDissolveRenderer')
 # 保留未授权改动区域，不把旧版「所有演出不可改」断言简单删掉。
 # r35授权光柱重做，其他旧演出仍逐方法比较。
-for name in ('drawFragments', 'drawBeamRings', 'drawRuneStreams',
+for name in ('drawBeamRings', 'drawRuneStreams',
              'drawEtchingGlyphs', 'drawSatelliteGlyphs', 'drawChargeRings', 'drawChannelCenter',
              'drawRuneTrails', 'drawLink', 'render', 'resetFrame'):
     assert stable_geometry(method(renderer, name)) == stable_geometry(method(baseline('client/RitualRenderer'), name)), f'原流程被改写：{name}'

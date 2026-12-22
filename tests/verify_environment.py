@@ -10,7 +10,7 @@ server = (JAVA / 'RitualServer.java').read_text(encoding='utf-8')
 environment = (JAVA / 'RitualEnvironment.java').read_text(encoding='utf-8')
 clock = (JAVA / 'RitualAtmosphere.java').read_text(encoding='utf-8')
 start = server.split('private static void start(', 1)[1].split('private static String location(', 1)[0]
-assert 'RitualEnvironment.start(level.getServer(), id, now, prepared.weather);' in start
+assert 'RitualEnvironment.start(level.getServer(), id, started, prepared.weather);' in start
 assert 'RitualOptions options, UUID requester' in server
 assert 'new Active(id,' in start
 waiting = server.split('if (delay > 0) {', 1)[1].split('} else {', 1)[0]
@@ -18,7 +18,7 @@ assert 'RitualEnvironment' not in waiting, '预约期间不能提前变天'
 assert 'requestedMode, requestedHeight, options,' in waiting
 assert 'pending.height, pending.options)' in server
 assert 'options.camera(), options.weather()' in server
-assert 'WEATHER.start(id, now, weather);' in environment
+assert 'WEATHER.start(id, started, weather);' in environment
 assert 'WEATHER.remove(id);' in environment
 assert 'WEATHER.clear();' in environment and 'WEATHER.reset();' in environment
 assert 'case NONE -> { }' in environment

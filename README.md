@@ -1,92 +1,51 @@
-# GOC奇术打击 · 苍蓝仪式：巨型魔法阵
+# GOCDP · GOC 奇术打击
 
-> 🌐 **中文（本页）** · [English](README.en.md)
+[English](README.en.md) · [下载已发布版本](https://github.com/WT1789aa/GOCDP/releases) · [授权申请](AUTHORIZATION.md)
 
-> **移植版（均缺乏测试，可能存在恶性 BUG）**
->
-> - 1.12.2 Forge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.12.2) · [下载 v1.3.53-forge-1.12.2](https://github.com/WT1789aa/GOCDP/releases/tag/v1.3.53-forge-1.12.2)
-> - 1.21.11 NeoForge：[源码](https://github.com/WT1789aa/GOCDP/tree/1.21.11) · [下载 v1.3.52-neoforge-1.21.11](https://github.com/WT1789aa/GOCDP/releases/tag/v1.3.52-neoforge-1.21.11)
+**Minecraft Java 1.20.1 · Forge 47.4.0 或同系列兼容版本 · Java 17 · 无额外前置**
 
-一条指令，在地图上召唤一场 **153.3 秒**的巨型魔法阵仪式：八色小阵逐层刻写 → 连线注能 → 主阵展开 → 半径 **200 格**的巨型阵 → **10 格粗的紫色光柱**触地，全服白屏、镜头震荡与巨响。
+从地面升起的符文分成八色，在高空汇成半径 200 格的巨阵。约 153.3 秒后，紫色光柱击中你指定的坐标。默认模式下，天穹折落，画面逆流，约 15 秒后回到原来的世界。开启地形破坏后，碎裂的画面会把你带入油画般的星海。等星海退去，落点附近会留下焦林、无潮海、发光的法阵残骸和致命的空间裂隙。
 
-纯视觉演出，**不炸方块、不造成伤害、不生成实体**；另外附带一个可交互的 **GOC 奇术核弹**方块，用 30 道凯撒密码题来启停你自定义的命令。
-
-- **加载器**：Forge（`javafml`）
-- **游戏版本**：Minecraft **1.20.1**
-- **Forge**：**47.4.0** 或同系列兼容更新版
-- **Java**：**17**
-- **前置**：无
-
-| 前奏：水平初始阵 | 巨型阵与紫色光柱 |
+| 八阵展开 | 巨阵成形 |
 | --- | --- |
-| ![前奏](art/prelude_preview.png) | ![巨型阵](art/grand_seal_preview.png) |
+| ![八色小阵的构建过程](art/satellites_preview.png) | ![从下方仰望巨阵](art/grand_unfold_below.png) |
 
-| 八色小阵 | 奇术核弹模型 |
-| --- | --- |
-| ![八阵](art/satellites_preview.png) | ![核弹](art/nuke_model_preview.png) |
+**主分支源码为 1.3.64-alpha.3.5**，本次修复了光影下法阵残骸的高频闪烁，已有残骸无需重新生成。下载时请核对 Releases 中的版本和加载器，旧版可能没有以下功能。[1.12.2 Forge](https://github.com/WT1789aa/GOCDP/tree/1.12.2) 和 [1.21.11 NeoForge](https://github.com/WT1789aa/GOCDP/tree/1.21.11) 是独立的实验移植分支。
 
-> 以上预览来自模组实际几何与轨迹采样导出，**不是游戏截图**，不模拟光影、地形遮挡与帧率。
+## 第一次观看
 
-## 下载
+> 演出含强闪光、镜头震动和巨响。请提前告知同服玩家。客户端配置 `restMode` 可选 0 完整、1 减弱闪光、2 舒适。对闪光敏感者请避免观看。
 
-到 [Releases](../../releases/latest) 下载最新 jar。
-
-当前发布版本：**1.3.51**（文件 `gocdp-forge-1.20.1-1.3.51.jar`）
-
-## 安装
-
-1. Minecraft 1.20.1 + Forge 47.4.0（或更高兼容版），Java 17。
-2. jar 放进 `mods`。
-3. 单人只需客户端；**多人游戏请让客户端与服务器装同一版本**。
-
-## 指令
-
-需要**权限等级 2**（单人开作弊，多人由管理员执行）。
+将对应版本的模组 JAR 放入 `mods` 并移除旧版。多人游戏需要两端版本一致。建议先在测试世界中开启作弊，或使用权限等级 2 的账号。第一条指令只查询规则，确认返回 **false** 后再执行第二条。
 
 ```mcfunction
-/gocdeploy <x> <y> <z> [auto|高度] [{[camera:true|false],[weather:true|false]}]
-/gocdeploy status
-/gocdeploy clear
-/gocdeploy help
-/goctimedeploy <tick> <x> <y> <z> [auto|高度] [{[camera:true|false],[weather:true|false]}]
+/gamerule gocdpterraindestruction
+/gocdeploy ~ ~ ~20 auto {[camera:true],[weather:false]}
 ```
 
-- 坐标是**光柱落点**。`auto` 表示主阵悬浮在落点上方 **130 格**；也可以自己给 **110–256** 的高度（支持小数）。
-- `camera` 默认 `false`：设为 `true` 会开启全服旁观运镜（自选高度时强制为 `false`）。
-- `weather` 默认 `true`：开始召唤时真实降雨/雷暴，并把昼夜以 **80 倍速度**推到下一次午夜；光柱触地后恢复正常昼夜与天气规则。
-- `/goctimedeploy <tick> ...`：等指定 tick 后自动开始整场仪式（`0` 即立即）。
-- `/gocdeploy status`：查看进行中的仪式、剩余时间与当前阶段。
-- `/gocdeploy clear`：立刻清除当前维度的仪式。
+落点在当前位置沿 Z 轴正方向 20 格，所在区块须已加载。`auto` 将主阵放在落点上方 130 格。`camera:true` 开启全服运镜，改为 `false` 可自由观察。`weather:false` 关闭仪式雷暴，昼夜仍会加速至午夜。
 
-示例：
+- `/gocdeploy help` 查看完整语法和延迟部署指令 `/goctimedeploy`。
+- `/gocdeploy status` 查看活动与预约，`/gocdeploy clear` 取消当前维度的活动与预约。
+- `/gocdeploytest ~ ~ ~20 auto {[camera:false],[weather:false]}` 从紫色巨阵开始。**同样会触发已开启的地形破坏。**
 
-```mcfunction
-/gocdeploy ~ ~ ~ 80
-/gocdeploy 100 64 200 auto {[camera:true]}
-/goctimedeploy 200 ~ ~ ~ 120 {[weather:false]}
-/gocdeploy in minecraft:overworld 100 64 200 120
-```
+## 休止符与永久灾区
 
-## 时间线
+**仅建议在存档副本上测试。** 触地时读取破坏开关。打击可杀死玩家和宠物，摧毁建筑与容器，永久改写地形和群系。处理时间取决于地形与设备，星海可能持续很久。关闭开关不会撤销已经触发的打击。
 
-从执行指令算起，正常 20 tick/秒：
-
-| 时间 | 阶段 |
+| 游戏规则（默认均为 false） | 设为 true 后的效果 |
 | --- | --- |
-| 0–15 秒 | 雷雨开场，落点上方 10 格刻写半径 4 格的水平青白法阵 |
-| 20–52 秒 | 768 枚八色符文上涌，在上方 40 格构建较大紫阵 |
-| 52–82 秒 | 展开为八层紫色水平异形法阵，1536 枚符文飞向八处目标并变色停驻 |
-| 87–96.75 秒 | 八个彩色小阵（红橙黄绿青蓝紫白）逐层刻写 |
-| 96.75–104.75 秒 | 八阵待机 |
-| 104.75–117 秒 | 连线注能 |
-| 117–137 秒 | 主阵构建（约 70 格直径） |
-| 137–144.5 秒 | 主阵蓄能，巨型阵展开至半径 **200 格** |
-| 144.5–153 秒 | 巨型阵旋转待击 |
-| **153 秒** | 紫色光柱发射 |
-| **153.3 秒** | 触地：冲击环、全服白屏、镜头震荡与巨响，天气恢复 |
-| 153.3–161.3 秒 | 4.5 秒纯白 + 3.5 秒渐出 |
+| `gocdpterraindestruction` | 开启破坏，地形半径 2,600 格，群系半径 3,200 格 |
+| `gocdpterrainultradestruction` | 主开关开启时，半径分别增至 5,200 和 6,400 格 |
+| `gocdpterrainaggressiveprocessing` | 提高处理速度和资源负载，可随时关闭。可能卡顿或崩溃 |
 
-> **警告**：演出包含强烈白闪、镜头震荡与巨响，可能引起不适，请提前告知同服玩家。
+使用 `/gamerule <规则名> true` 开启，改用 `false` 关闭。中央区域限制生命上限和重生点，靠近核心或接触裂隙可能致命。
+
+| 管理指令 | 用途 |
+| --- | --- |
+| `/gocdp anomaly list`、`/gocdp anomaly progress` | 查看灾区编号和结算进度 |
+| `/gocdp anomaly repairwater <编号>` | 修复已结算水体，可能影响人工水景 |
+| `/gocdp anomaly clear <编号>`、`/gocdp anomaly clear all` | 停止指定或全部灾区的持续效果和待处理任务。**恢复地形和生物需要还原备份** |
 
 ## 奇术核弹
 
@@ -122,43 +81,8 @@
   - `particles` / `sound`：粒子与音效开关，默认开启
   - `soundVolume`：音量，默认 0.6，范围 0–1
 
-## 性能与注意事项
+## 源码与许可
 
-- 仪式复用一张 2048×2048 主阵图集，不新增实体与真实爆炸；半径 200 格的巨型阵由 **4008 条缓存矢量笔画**组成，几何绘制会增加客户端开销，低配机器建议调低粒子与渲染距离。
-- 服务器与客户端共用时间线，中途加入会接上当前进度而不重播。
-- 法阵与光柱**不清理地形**，可能被建筑或山体遮挡（这是刻意的，不做净空检测）。
-- 多人时所有参数以服务器为准；预约在提交时锁定维度与落点。
+使用 JDK 17 和 Gradle 8.x，在仓库根目录执行 `gradle build`，构建输出位于 `build/libs/`。旧版设计记录见 [开发说明](docs/开发说明.md)。
 
-更完整的技术说明与历代更新记录见 [docs/开发说明.md](docs/开发说明.md) 与 [docs/dev-notes](docs/dev-notes)。
-
-## 从源码构建
-
-需要 **JDK 17** 与 **Gradle 8.x**，`forge-1.20.1-47.4.0` 由 ForgeGradle 自动下载：
-
-```bash
-gradle build        # 会先跑一轮无窗口回归
-```
-
-产物在 `build/libs/`。`tests/` 下是数值与资源回归脚本（部分需要 Python 3 + Pillow）。
-
-## 已知限制
-
-- `mods.toml` 内部版本号仍是 `1.0.0-r51`，与发布文件名 `1.3.51` 不一致，游戏内模组列表以内部号为准。
-- 演出为纯视觉，不产生真实爆炸、伤害或方块变化；天气是**真实的**世界级天气，会自然生成原版闪电。
-- 完整流程主要验证于单人环境，多人服务器建议先在测试存档里跑一遍。
-
-## 许可与合规
-
-- **代码与素材**：**All Rights Reserved**，完整条款见 [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE)（[English 版](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE.en.md) 为 **AI 翻译、未经审查**，以中文版为准）。允许游玩、分享官方发布页；**禁止**转载 jar、二次打包、商业使用。
-- **第三方组件**：**无内嵌第三方代码库**；素材与概念参考说明见 [THIRD-PARTY-NOTICES.md](https://github.com/WT1789aa/GOCDP/blob/main/THIRD-PARTY-NOTICES.md)。
-- **非官方声明**：个人同人作品，与 Mojang Studios / Microsoft、SCP Wiki、SCP:5K、RXSEND 均无隶属或授权关系；**不含 Minecraft 原版资源**。
-- **概念参考**：演出几何、着色器、时间轴均为原创实现，仅在概念上参考公开的 SCP 同人作品，不复制其美术、音频或文本。
-- **名称说明**：名称中的「GOC」仅借用 SCP 主题社群的常用缩写，不代表任何现实组织或虚构机构，详见 [LICENSE](https://github.com/WT1789aa/GOCDP/blob/main/LICENSE) 第 4 条。
-- **无担保**：按"现状"提供；演出含强白闪、镜头震荡与巨响，请提前告知同服玩家。
-- **下架**：权利人如有异议，开 Issue 联系，确认后立即移除。
-- **联系与授权**：GitHub Issue 仅作记录（作者**可能长期看不到**）；长时间无回应请发邮箱 <a17881789aa@163.com> 或加 QQ 2966994693。转载、整合包、商用等授权见 [AUTHORIZATION.md](https://github.com/WT1789aa/GOCDP/blob/main/AUTHORIZATION.md)。
-
-## 致谢
-
-- 本模组由作者借助 AI 制作，视觉与机制参考了《SCP:5K》中"南门鬼影"的 MRG、RXSEND 中的奇术打击与奇术核弹。
-- 作者并不认为本模组与相关设定中的"奇术打击"存在直接联系，仅为视觉效果所作。
+这是非官方 Minecraft 模组，与 Mojang 和 Microsoft 无关联，未获其认可。项目采用[自定义许可](LICENSE)。可分享官方链接，注明出处后可录制和直播。转载 JAR、随整合包分发或复用素材前请查阅[授权说明](AUTHORIZATION.md)。第三方内容按[各自条款](THIRD-PARTY-NOTICES.md)处理。

@@ -36,9 +36,7 @@ public final class RitualConvergence {
             for (int slot = 0; slot < count(source); slot++) {
                 float phase = seed(slot * 31 + source * 271);
                 if (source == MAIN) {
-                    // 逐一采样主阵已有的16层刻线，而非在空白圆盘上凭空生成。
-                    points[source][slot] = RitualConstruction.stroke((slot % 16) / 15F,
-                            slot % RitualConstruction.TRACE_COUNT, phase).scale(RitualTimeline.RADIUS);
+                    points[source][slot] = RitualBlueSeal.source(slot, phase);
                 } else {
                     var paths = RitualSatelliteStyle.paths(source);
                     points[source][slot] = paths.get(slot % paths.size()).sample(phase)
@@ -53,7 +51,7 @@ public final class RitualConvergence {
         for (int source = 0; source <= MAIN; source++) {
             pivots[source] = new Point[count(source)];
             for (int slot = 0; slot < count(source); slot++) {
-                if (source == MAIN) pivots[source][slot] = RitualDisintegration.mainPivot(SOURCES[source][slot]);
+                if (source == MAIN) pivots[source][slot] = SOURCES[source][slot];
                 else {
                     var paths = RitualSatelliteStyle.paths(source);
                     var path = paths.get(slot % paths.size());
@@ -67,12 +65,20 @@ public final class RitualConvergence {
         }
         return pivots;
     }
+    public static float sourceLift(int source, int slot) {
+        float age = birth(source, slot);
+        if (source == MAIN) return RitualBlueSeal.sourcePart(slot).height(age);
+        var paths = RitualSatelliteStyle.paths(source);
+        return RitualRelief.smallY(age, source, paths.get(slot % paths.size()));
+    }
+
     public static Point source(int source, int slot, float height, float ceiling) {
         Point local = SOURCES[source][slot], pivot = PIVOTS[source][slot];
         float age = birth(source, slot);
         float radius = source == MAIN ? RitualTimeline.RADIUS : RitualSatelliteStyle.radius(source);
         Point offset = RitualDisintegration.offset(RitualDissolve.previous(age, source), pivot.x(), pivot.z(), radius);
-        local = new Point(local.x() + offset.x(), offset.y(), local.z() + offset.z());
+        float lift = sourceLift(source, slot);
+        local = new Point(local.x() + offset.x(), lift + offset.y(), local.z() + offset.z());
         if (source == MAIN) return new Point(local.x(), height + local.y(), local.z());
         Point rotated = RitualSatelliteStyle.rotate(local, age, source);
         return new Point(RitualTimeline.satelliteX(age, source) + rotated.x(),

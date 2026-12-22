@@ -2,6 +2,8 @@ package cn.blockforge.generated.gocdeploygocdeploygocd.client;
 
 import cn.blockforge.generated.gocdeploygocdeploygocd.GeneratedMod;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConfig;
+import cn.blockforge.generated.gocdeploygocdeploygocd.RitualRelief;
+import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConvergence;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConstruction;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConstruction.Point;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualTimeline;
@@ -12,6 +14,7 @@ import cn.blockforge.generated.gocdeploygocdeploygocd.RitualFocus;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualDissolve;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualFinale;
 import net.minecraft.client.Camera;
+import cn.blockforge.generated.gocdeploygocdeploygocd.client.rest.Impact;
 import net.minecraft.client.ParticleStatus;
 import org.joml.Quaternionf;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualSatelliteStyle;
@@ -51,15 +54,20 @@ public final class RitualRenderer {
     public static void resetFrame(TickEvent.RenderTickEvent event) {
         // renderTick 是游戏刻而非渲染帧；同一游戏刻的下一帧也不能复用旧相机。
         WORLD_FRAME.clear();
+        if (event.phase == TickEvent.Phase.START) {
+            RitualRefraction.beginFrame();
+            RitualBloom.beginFrame();
+        }
     }
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
+        if (ScarCover.blocksWorld() && !StarSea.awaitingCapture()) return;
         boolean compatible = RitualConfig.SHADER_COMPATIBLE_RENDERING.get();
         if (compatible && event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             Minecraft mc = Minecraft.getInstance();
             WORLD_FRAME.clear();
-            if (mc.level != null && mc.player != null && !RitualClient.SCENES.isEmpty()) {
+            if (mc.level != null && mc.player != null && (!RitualClient.SCENES.isEmpty() || ScarView.visible())) {
                 // 此阶段才是含相机转向的世界视图；只复制，不提前绘制。
                 WORLD_FRAME.capture(event.getPoseStack(), event.getProjectionMatrix(),
                         RenderSystem.getModelViewStack(), RenderSystem.getVertexSorting(),
@@ -71,7 +79,7 @@ public final class RitualRenderer {
         // 兼容路径等世界绘制和透明合成结束再混合，此时世界深度仍保留，手部尚未绘制。
         RenderLevelStageEvent.Stage stage = compatible ? RenderLevelStageEvent.Stage.AFTER_LEVEL
                 : RenderLevelStageEvent.Stage.AFTER_PARTICLES;
-        if (event.getStage() != stage || RitualClient.SCENES.isEmpty()) return;
+        if (event.getStage() != stage || RitualClient.SCENES.isEmpty() && !ScarView.visible()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if (!compatible) {
@@ -104,6 +112,16 @@ public final class RitualRenderer {
         boolean worldBuffersFlushed = !compatible;
         Vec3 camera = event.getCamera().getPosition();
         double range = Math.min(RitualConfig.MAX_RENDER_DISTANCE.get(), mc.options.getEffectiveRenderDistance() * 16.0);
+        boolean processed=false;
+        for (var scene:RitualClient.SCENES.values()) {
+            if (scene.age(event.getPartialTick())<RitualTimeline.IMPACT_TICK) continue;
+            if (!worldBuffersFlushed) {
+                mc.renderBuffers().bufferSource().endBatch();
+                worldBuffersFlushed=true;
+            }
+            processed=RestEffects.background(BUFFERS,pose,event.getCamera(),event.getPartialTick(),range);
+            break;
+        }
         for (RitualClient.Visual visual : RitualClient.SCENES.values()) {
             double distance = Math.sqrt(visual.sceneDistanceSquared(camera));
             boolean cinematic = RitualCameraClient.watching(visual.id);
@@ -136,23 +154,35 @@ public final class RitualRenderer {
                 }
                 // 后续完整保留旧相对年龄和0.08格绘制偏移。
                 pose.translate(0, 0.08, 0);
+                if (age>=RitualTimeline.IMPACT_TICK) {
+                    float t=age-RitualTimeline.IMPACT_TICK;
+                    Impact.Frame f=RestEffects.sample(t);
+                    float top=RitualTimeline.grandHeight(visual.sealHeight);
+                    float pinch=RitualDissolve.smooth((t-73)/3)*(1-RitualDissolve.smooth((t-79)/3));
+                    float radius=RitualFinale.beamRadius(age)*(1-.24F*pinch);
+                    if(radius>0) {
+                        RitualRenderTypes.beamProfile(pose.last().pose(),0,top,radius,(float)f.motionTick());
+                        VertexConsumer beam=BUFFERS.getBuffer(RitualRenderTypes.PURPLE_BEAM);
+                        RitualBeamRenderer.solid(beam,pose.last().pose(),0,top,radius,processed?1-(float)f.ink():1);
+                        BUFFERS.endBatch(RitualRenderTypes.PURPLE_BEAM);
+                        VertexConsumer glow=BUFFERS.getBuffer(RitualRenderTypes.BEAM_GLOW);
+                        RitualBeamRenderer.glow(glow,pose.last().pose(),0,top,radius,farFade*(float)f.halo());
+                        BUFFERS.endBatch(RitualRenderTypes.BEAM_GLOW);
+                    }
+                    drawLuminousSeals(pose,visual,age,farFade,compatible);
+                    if(visual.rest==null) visual.rest=new RestEffects(visual.origin);
+                    visual.rest.draw(BUFFERS,pose,event.getCamera(),t,top,farFade,f,processed);
+                    continue;
+                }
+                if (compatible) RitualRefraction.draw(BUFFERS, pose, visual, age, farFade);
                 // 实心光柱先写入场景深度，后续法阵不能透过柱身叠到前面。
                 if (age >= RitualTimeline.BEAM_START_TICK) {
                     VertexConsumer beam = BUFFERS.getBuffer(RitualRenderTypes.PURPLE_BEAM);
+                    float top=RitualTimeline.grandHeight(visual.sealHeight);
+                    RitualRenderTypes.beamProfile(pose.last().pose(),RitualTimeline.beamBottom(age,top),top,
+                            RitualFinale.beamRadius(age),age-RitualTimeline.IMPACT_TICK);
                     drawBeam(beam, pose, visual, age, farFade);
                     BUFFERS.endBatch(RitualRenderTypes.PURPLE_BEAM);
-                }
-                VertexConsumer texture = BUFFERS.getBuffer(RitualRenderTypes.TEXTURE);
-                pose.pushPose();
-                pose.translate(0, visual.sealHeight, 0);
-                drawSeal(texture, pose, visual, age, farFade);
-                pose.popPose();
-                if (age >= RitualTimeline.IMPACT_TICK) drawFragments(texture, pose, visual, age, farFade);
-                BUFFERS.endBatch(RitualRenderTypes.TEXTURE);
-                if (compatible) {
-                    VertexConsumer glow = BUFFERS.getBuffer(RitualRenderTypes.ATLAS_GLOW);
-                    drawSealGlow(glow, pose, visual, age, farFade);
-                    BUFFERS.endBatch(RitualRenderTypes.ATLAS_GLOW);
                 }
                 VertexConsumer etchingRunes = BUFFERS.getBuffer(RitualRenderTypes.ETCHING_RUNES);
                 drawSatelliteGlyphs(etchingRunes, pose, visual, age, farFade);
@@ -169,27 +199,16 @@ public final class RitualRenderer {
                     drawRuneStreams(flyingRunes, pose, visual, age, farFade);
                     BUFFERS.endBatch(RitualRenderTypes.FLYING_RUNES);
                 }
+                if (age >= RitualTimeline.SUMMON_TICKS && (age < RitualConvergence.END || RitualDissolve.grand(age) < 1))
+                    drawLuminousSeals(pose, visual, age, farFade, compatible);
                 VertexConsumer color = BUFFERS.getBuffer(RitualRenderTypes.COLOR);
                 drawChargeRings(color, pose, visual, age, farFade);
                 RitualGrandUnfoldRenderer.drawFocus(color, pose, visual, age, farFade, event.getCamera());
-                drawGrandSeal(color, pose, visual, age, farFade);
                 drawDissolves(color, pose, visual, age, farFade, event.getCamera());
                 drawSatelliteMotes(color, pose, visual, age, farFade, event.getCamera());
                 RitualRuneOrbitRenderer.satellites(color, pose, visual, age, farFade, event.getCamera());
                 RitualGrandUnfoldRenderer.draw(color, pose, visual, age, farFade, event.getCamera());
                 drawBeamRings(color, pose, visual, age, farFade);
-                if (age >= RitualTimeline.IMPACT_TICK) {
-                    float t = age - RitualTimeline.IMPACT_TICK;
-                    for (int i = 0; i < 5; i++) {
-                        float elapsed = t - i * 8;
-                        if (elapsed >= 0 && elapsed < 64) {
-                            float progress = elapsed / 64;
-                            ring(color, pose.last().pose(), 1.5F + progress * 49.0F,
-                                    0.45F + progress * 0.6F, 0.04F + i * 0.025F,
-                                    (1 - progress) * farFade * 0.7F);
-                        }
-                    }
-                }
                 BUFFERS.endBatch(RitualRenderTypes.COLOR);
                 if (RitualFinale.beamRadius(age) > 0) {
                     VertexConsumer beamGlow = BUFFERS.getBuffer(RitualRenderTypes.BEAM_GLOW);
@@ -202,46 +221,36 @@ public final class RitualRenderer {
                 pose.popPose();
             }
         }
+        if(processed) RitualRefraction.finishFracture(BUFFERS);
+        if(!processed && !ScarCover.blocksWorld() && ScarView.visible()) ScarView.draw(BUFFERS,pose,camera,event.getPartialTick());
     }
 
-    private static void drawSeal(VertexConsumer out, PoseStack pose, RitualClient.Visual visual,
-                                 float age, float farFade) {
-        // 小阵改走独立彩色几何批次；此处只绘制原有蓝色主阵。
-        float previous = RitualTimeline.previousSealsAlpha(age);
-        if (age < RitualTimeline.SUMMON_TICKS || previous <= 0) return;
-        float build = RitualTimeline.mainProgress(age);
-        float alpha = RitualTimeline.fade(age) * previous * farFade * RitualTimeline.clamp(build * 5)
-                * (0.82F + 0.1F * (float) Math.sin(age * 0.035));
-        float dissolve = RitualDissolve.previous(age, 0);
-        if (dissolve > 0) {
-            dissolvingSeal(out, pose.last().pose(), alpha, dissolve);
-            return;
+    private static void drawLuminousSeals(PoseStack pose, RitualClient.Visual visual, float age,
+                                            float farFade, boolean compatible) {
+        float glow = RitualConfig.SEAL_GLOW.get().floatValue();
+        boolean bloom = compatible && glow > 0 && RitualBloom.begin();
+        try {
+            VertexConsumer color = BUFFERS.getBuffer(RitualRenderTypes.COLOR);
+            if (age < RitualConvergence.END) {
+                pose.pushPose();
+                try {
+                    pose.translate(0, visual.sealHeight, 0);
+                    float alpha = farFade * RitualTimeline.previousSealsAlpha(age) * RitualTimeline.fade(age);
+                    RitualDisintegrationRenderer.main(color, pose.last().pose(), alpha,
+                            RitualDissolve.previous(age,0), age, glow);
+                } finally {
+                    pose.popPose();
+                }
+            }
+            drawGrandSeal(color, pose, visual, age, farFade);
+            BUFFERS.endBatch(RitualRenderTypes.COLOR);
+        } finally {
+            if (bloom) RitualBloom.restore();
         }
-        int frame = RitualTimeline.frame(age);
-        float framePosition = build * (RitualTimeline.FRAME_COUNT - 1);
-        float transition = framePosition - frame;
-        // 八阵构建、成型后8秒待机及注能合计30秒，随后主阵构建20秒；相邻图集帧连续混合。
-        // 兼容材质为普通半透明：后帧先画、前帧补偿，保证重叠纹路过渡不忽明忽暗。
-        float nextAlpha = alpha * transition;
-        if (transition > 0) seal(out, pose.last().pose(), Math.min(15, frame + 1),
-                RitualTimeline.RADIUS, 0, nextAlpha);
-        float baseAlpha = alpha * (1 - transition);
-        if (RitualConfig.SHADER_COMPATIBLE_RENDERING.get()) baseAlpha /= Math.max(0.001F, 1 - nextAlpha);
-        seal(out, pose.last().pose(), frame, RitualTimeline.RADIUS, 0, baseAlpha);
-        // 不再把三张缩小阵面和48个微型阵图叠在主纹路上；装饰改由外围悬浮边框承担。
-    }
-
-    /** 兼容路径在世界合成后补同纹路的近邻加色柔光，不依赖光影包是否提供泛光。 */
-    private static void drawSealGlow(VertexConsumer out, PoseStack pose, RitualClient.Visual visual,
-                                     float age, float alpha) {
-        if (age < RitualTimeline.SUMMON_TICKS || RitualTimeline.previousSealsAlpha(age) <= 0) return;
-        for (int pass = 0; pass < 5; pass++) {
-            pose.pushPose();
-            double angle = (pass - 1) * Math.PI / 2;
-            float spread = pass == 0 ? 0 : 0.16F;
-            pose.translate(Math.cos(angle) * spread, visual.sealHeight, Math.sin(angle) * spread);
-            drawSeal(out, pose, visual, age, alpha * (pass == 0 ? 0.32F : 0.085F));
-            pose.popPose();
+        if (bloom) {
+            float peak = Math.min(Math.abs(age - RitualTimeline.BUILD_TICKS - 5),
+                    Math.abs(age - RitualTimeline.GRAND_COMPLETE_TICK - 5));
+            RitualBloom.composite(BUFFERS,glow * (1 + 0.34F * RitualDissolve.smooth(1 - peak/27)));
         }
     }
 
@@ -249,21 +258,44 @@ public final class RitualRenderer {
     private static void drawGrandSeal(VertexConsumer out, PoseStack pose, RitualClient.Visual visual,
                                       float age, float farFade) {
         float progress = RitualTimeline.grandProgress(age);
-        float alpha = RitualTimeline.grandAlpha(age) * farFade;
+        float t=age-RitualTimeline.IMPACT_TICK;
+        Impact.Frame frame=t>=0?RestEffects.sample(t):null;
+        float alpha = t>=0?farFade:RitualTimeline.grandAlpha(age)*farFade;
         if (progress <= 0 || alpha <= 0) return;
         float scale = RitualTimeline.grandScale(age);
         pose.pushPose();
         pose.translate(0, RitualTimeline.grandHeight(visual.sealHeight), 0);
         pose.scale(scale, 1, scale);
-        float dissolve = RitualDissolve.grand(age);
+        float dissolve = RitualDissolve.grand(Math.min(age,RitualTimeline.IMPACT_TICK));
+        RitualRelief relief = new RitualRelief(age, RitualConfig.SEAL_WAVES.get());
+        Matrix4f base = pose.last().pose();
+        float glow = RitualConfig.SEAL_GLOW.get().floatValue();
+        if(t<200 && (frame==null || frame.ink()<.5)) relief.rim((a, b, depth, energy, notch) -> {
+            float ink = alpha * energy * RitualDissolve.ink(dissolve, 1);
+            edge(out, base, a, b, depth, ink, notch, RitualGrandSeal.GLOW_COLOR);
+        });
         for (RitualGrandSeal.Layer layer : RitualGrandSeal.layers()) {
+            int part = layer.part();
             float strength = alpha * layer.alpha(progress);
             if (strength <= 0) continue;
             pose.pushPose();
-            pose.translate(layer.x(), 0, layer.z());
-            if (layer.rotating()) pose.mulPose(Axis.YP.rotationDegrees(RitualTimeline.grandRotationDegrees(age)));
+            Impact.Seal piece=switch(part) {
+                case RitualRelief.OUTER -> Impact.Seal.RING;
+                case RitualRelief.BANDS -> Impact.Seal.ARCS;
+                case RitualRelief.TRIANGLE -> Impact.Seal.TRIANGLE;
+                case RitualRelief.QUARTERS -> Impact.Seal.LEFT;
+                case RitualRelief.STAR -> Impact.Seal.RIGHT;
+                case RitualRelief.TRIAD -> Impact.Seal.LOWER;
+                default -> Impact.Seal.SUN;
+            };
+            float stop=switch(piece) {
+                case LEFT -> 218; case RIGHT -> 224; case LOWER -> 230; default -> 200;
+            };
+            var placement = layer.placement(frame==null ? age :
+                    RitualTimeline.IMPACT_TICK+(float)Math.min(stop-5,frame.motionTick()));
+            pose.translate(placement.x(), 0, placement.z());
+            if (placement.degrees() != 0) pose.mulPose(Axis.YP.rotationDegrees(placement.degrees()));
             Matrix4f matrix = pose.last().pose();
-            float echo = RitualGrandUnfold.envelope(age);
             for (RitualGrandUnfold.Trace trace : RitualGrandUnfold.traces(layer)) {
                 float reveal = trace.reveal(progress);
                 if (reveal <= 0) continue;
@@ -272,33 +304,58 @@ public final class RitualRenderer {
                 if (reveal < 1) b = new Point(a.x() + (b.x() - a.x()) * reveal, 0,
                         a.z() + (b.z() - a.z()) * reveal);
                 float flare = trace.flare(progress);
-                Point worldPoint = RitualGrandSeal.position(layer,
-                        new Point((a.x() + b.x()) * 0.5F, 0, (a.z() + b.z()) * 0.5F), age);
-                float ink = strength * RitualDissolve.ink(dissolve,
-                        (float) Math.hypot(worldPoint.x(), worldPoint.z()) / RitualTimeline.GRAND_RADIUS);
+                float y = relief.strokeHeight(part,stroke);
+                a = new Point(a.x(),y,a.z());
+                b = new Point(b.x(),y,b.z());
+                float mx = (a.x()+b.x())*0.5F, mz = (a.z()+b.z())*0.5F;
+                float radius = placement.radius(mx,mz);
+                float crest = RitualTimeline.clamp(1-Math.abs((age-RitualTimeline.GRAND_START_TICK
+                        -RitualTimeline.GRAND_FORM_TICKS+14-radius*0.10F)/12));
+                flare = Math.max(crest,flare);
+                float ink = strength;
+                if(frame!=null){
+                    if(piece!=Impact.Seal.SUN) ink*=1-(float)frame.ink();
+                    if(t>=200){
+                        double order=piece==Impact.Seal.TRIANGLE ? 1-Math.min(1,Math.max(0,(radius-82)/89)) :
+                                piece==Impact.Seal.SUN?1-radius/77.:(Math.atan2(mz,mx)+Math.PI)/(2*Math.PI);
+                        if(piece==Impact.Seal.TRIANGLE && stroke.width()>=.36F &&
+                                Math.hypot(a.x()-b.x(),a.z()-b.z())>100) {
+                            // These six edges are individual long strokes. Retract both ends
+                            // toward the midpoint before the remaining span breaks loose.
+                            float keep=1-RitualDissolve.smooth((t-212)/10);
+                            a=new Point(mx+(a.x()-mx)*keep,y,mz+(a.z()-mz)*keep);
+                            b=new Point(mx+(b.x()-mx)*keep,y,mz+(b.z()-mz)*keep);
+                        }
+                        float opacity=(float)Impact.opacity(t,piece,order);
+                        ink*=opacity;
+                        if(ink<=.001F) continue;
+                        if(piece==Impact.Seal.SUN) ink*=1-.65F*RitualDissolve.smooth((t-230)/36);
+                        else if(opacity<1) {
+                            float drift=1-opacity;
+                            float dx=mx*drift*.19F,dz=mz*drift*.19F;
+                            float dy=drift*(float)Math.sin(order*32)*9;
+                            a=new Point(a.x()+dx,y+dy,a.z()+dz);
+                            b=new Point(b.x()+dx,y+dy,b.z()+dz);
+                        }
+                    }
+                }
+                if (dissolve > 0) ink *= RitualDissolve.ink(dissolve, radius / RitualTimeline.GRAND_RADIUS);
                 satelliteStroke(out, matrix, a, b, 0, stroke.width() * 8,
-                        ink * 0.055F, RitualGrandSeal.GLOW_COLOR);
+                        ink * glow * (0.074F+flare*0.06F), RitualGrandSeal.GLOW_COLOR);
                 satelliteStroke(out, matrix, a, b, 0, stroke.width() * (4.5F + flare * 2),
-                        ink * (0.075F + flare * 0.14F), RitualGrandSeal.GLOW_COLOR);
+                        ink * glow * (0.12F + flare * 0.15F), RitualGrandSeal.GLOW_COLOR);
                 satelliteStroke(out, matrix, a, b, 0, stroke.width() * 2.4F,
-                        ink * (0.19F + flare * 0.12F), RitualGrandSeal.GLOW_COLOR);
+                        ink * glow * (0.29F + flare * 0.15F), RitualGrandSeal.GLOW_COLOR);
                 satelliteStroke(out, matrix, a, b, 0, stroke.width(),
                         ink * (0.9F + flare * 0.1F), RitualGrandSeal.CORE_COLOR);
-                // 只复制主轮廓而非全部符文；5格错层从下方可读，收尾后还原原阵面。
-                if (echo > 0 && stroke.width() >= 0.28F) {
-                    satelliteStroke(out, matrix, a, b, -5.0F * echo, stroke.width() * 1.5F,
-                            strength * echo * 0.22F, RitualGrandSeal.GLOW_COLOR);
-                }
+                if (part == RitualRelief.TRIANGLE && stroke.width() > 0.45F)
+                    edge(out, matrix, a, b, 1.5F, ink * 0.65F, false, RitualGrandSeal.GLOW_COLOR);
             }
             pose.popPose();
         }
         pose.popPose();
     }
 
-    /** 同一完整图集分片抬升、卷曲和退场；UV不变，不倒放构建或复制阵图。 */
-    private static void dissolvingSeal(VertexConsumer out, Matrix4f matrix, float alpha, float progress) {
-        RitualDisintegrationRenderer.main(out, matrix, alpha, progress);
-    }
 
     private static void drawDissolves(VertexConsumer out, PoseStack pose, RitualClient.Visual visual,
                                        float age, float alpha, Camera camera) {
@@ -307,24 +364,25 @@ public final class RitualRenderer {
         float grand = RitualDissolve.grand(age);
         if (grand <= 0 || grand >= 1) return;
         // 主外环及四个内部圆阵各自收束；符文带和三角纹路通过原笔画透明度退场。
-        int index = 0;
+        RitualRelief relief = new RitualRelief(age, false);
         for (RitualGrandSeal.Layer layer : RitualGrandSeal.layers()) {
-            int layerIndex = index++;
-            if (layerIndex == 1 || layerIndex == 2) continue;
-            float radius = 0;
-            for (RitualGrandSeal.Stroke stroke : layer.strokes()) {
-                radius = Math.max(radius, (float) Math.hypot(stroke.a().x(), stroke.a().z()));
-                radius = Math.max(radius, (float) Math.hypot(stroke.b().x(), stroke.b().z()));
-            }
-            final float rimRadius = radius;
-            float rotation = layer.rotating() ? (float) Math.toRadians(RitualTimeline.grandRotationDegrees(age)) : 0;
+            int layerIndex = layer.part();
+            if (layerIndex == RitualRelief.BANDS || layerIndex == RitualRelief.TRIANGLE) continue;
+            float radius = switch (layerIndex) {
+                case RitualRelief.OUTER -> RitualTimeline.GRAND_RADIUS;
+                case RitualRelief.SUN -> RitualGrandSeal.SUN_RADIUS;
+                default -> RitualGrandSeal.SEAL_RADIUS;
+            };
+            var placement = layer.placement(age);
+            float rotation = (float)Math.toRadians(placement.degrees());
             pose.pushPose();
-            pose.translate(layer.x(), RitualTimeline.grandHeight(visual.sealHeight), layer.z());
+            pose.translate(placement.x(), RitualTimeline.grandHeight(visual.sealHeight)
+                    + relief.height(layerIndex, radius, 0), placement.z());
             pose.mulPose(Axis.YP.rotation(rotation));
             float stagger = layerIndex * 0.018F;
             float progress = RitualTimeline.clamp((grand - stagger) / (1 - stagger));
             RitualDissolveRenderer.draw(out, pose, camera, rotation,
-                    phase -> RitualDissolveRenderer.circle(rimRadius, phase), 128, radius, progress,
+                    phase -> RitualDissolveRenderer.circle(radius, phase), 128, radius, progress,
                     alpha * 0.8F, RitualGrandSeal.GLOW_COLOR,
                     Math.max(0, RitualTimeline.grandHeight(visual.sealHeight) - 0.15F));
             pose.popPose();
@@ -358,7 +416,7 @@ public final class RitualRenderer {
                 float reveal = path.reveal(build);
                 if (reveal <= 0) continue;
                 Point point = path.sample(build < 1 ? reveal : phase).scale(radius);
-                point = new Point(point.x(), Math.min(Math.max(0, visual.ceiling - y - 0.08F), 0.12F), point.z());
+                point = new Point(point.x(), Math.min(Math.max(0, visual.ceiling - y - 0.08F), 0.12F + RitualRelief.smallY(age, index, path)), point.z());
                 RitualPreludeRenderer.spark(out, pose, facing, point, 0.08F + radius * 0.012F,
                         strength * RitualDissolve.pulse(phase) * 0.65F, RitualSatelliteStyle.color(index));
             }
@@ -404,7 +462,7 @@ public final class RitualRenderer {
                 if (strength > 0) {
                     Point tip = path.sample(path.reveal(progress)).scale(radius);
                     pose.pushPose();
-                    pose.translate(tip.x(), Math.min(room, 0.09F), tip.z());
+                    pose.translate(tip.x(), Math.min(room, 0.09F + RitualRelief.smallY(age, index, path)), tip.z());
                     pose.mulPose(Axis.YP.rotation(age * 0.04F + lane));
                     glyph(out, pose.last().pose(), 0.19F + radius * 0.024F, strength * 0.75F, rgb);
                     pose.popPose();
@@ -430,7 +488,7 @@ public final class RitualRenderer {
         for (int lane = 0; lane < RitualConstruction.TRACE_COUNT; lane++) {
             Point point = RitualConstruction.tip(progress, lane, radius);
             pose.pushPose();
-            pose.translate(point.x(), 0.045, point.z());
+            pose.translate(point.x(), 0.045 + point.y(), point.z());
             pose.mulPose(Axis.YP.rotation(age * 0.07F + lane));
             glyph(out, pose.last().pose(), size * (1 + 0.2F * (float) Math.sin(age * 0.13 + lane)), alpha);
             pose.popPose();
@@ -490,27 +548,6 @@ public final class RitualRenderer {
         RitualBeamRenderer.solid(out, pose.last().pose(), bottom, top, radius);
     }
 
-    private static void drawFragments(VertexConsumer out, PoseStack pose, RitualClient.Visual visual,
-                                      float age, float farFade) {
-        float t = age - RitualTimeline.IMPACT_TICK;
-        float duration = 65;
-        float p = t / duration;
-        if (p >= 1 || visual.clearHeight < 0.5F) return;
-        float alpha = (float) Math.sin(p * Math.PI) * farFade * 0.85F;
-        float height = Math.min(8, visual.clearHeight - 0.2F);
-        for (int i = 0; i < 32; i++) {
-            double angle = i * TAU / 32 + p * 1.3;
-            float radius = 3 + p * (12 + i % 7);
-            float y = Math.min(height, height * (float) Math.sin(p * Math.PI * 0.75) * (0.4F + (i % 4) * 0.18F));
-            pose.pushPose();
-            pose.translate(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-            pose.mulPose(Axis.YP.rotation((float) -angle));
-            pose.mulPose(Axis.XP.rotationDegrees(65 + i % 3 * 10));
-            seal(out, pose.last().pose(), 0, 1.3F + (i % 3) * 0.35F, 0, alpha);
-            pose.popPose();
-        }
-    }
-
     private static void drawChargeRings(VertexConsumer out, PoseStack pose, RitualClient.Visual visual,
                                         float age, float farFade) {
         float previous = RitualTimeline.previousSealsAlpha(age);
@@ -530,6 +567,22 @@ public final class RitualRenderer {
             pose.pushPose();
             pose.translate(x, y, z);
             pose.mulPose(Axis.YP.rotation(RitualSatelliteStyle.rotation(age, i)));
+            if (RitualConfig.SEAL_WAVES.get()) {
+                float pulse = RitualRelief.smallWave(age, i);
+                if (pulse > 0) {
+                    float r = RitualSatelliteStyle.radius(i);
+                    Point last = null;
+                    for (int k=0; k<=64; k++) {
+                        double angle = TAU*k/64;
+                        float ray = r*(1.035F + 0.07F*pulse*RitualRelief.ripple(angle,age));
+                        Point pt = new Point((float)Math.cos(angle)*ray,
+                                r*0.09F*pulse*RitualRelief.ripple(angle+0.2,age), (float)Math.sin(angle)*ray);
+                        if (last != null) satelliteStroke(out,pose.last().pose(),last,pt,0,
+                                r*0.012F,strength*pulse*0.46F,RitualSatelliteStyle.color(i));
+                        last = pt;
+                    }
+                }
+            }
             drawSatellite(out, pose.last().pose(), i, age, strength,
                     Math.max(0, visual.ceiling - y - 0.08F));
             pose.popPose();
@@ -621,19 +674,20 @@ public final class RitualRenderer {
         float breath = alpha * (0.75F + 0.1F * (float) Math.sin(age * 0.07 + index));
         for (RitualSatelliteStyle.Path path : RitualSatelliteStyle.paths(index)) {
             float reveal = path.reveal(progress);
-            satellitePath(out, matrix, path, reveal, radius, Math.min(room, 0.015F), breath, rgb,
+            float lift = RitualRelief.smallY(age, index, path);
+            satellitePath(out, matrix, path, reveal, radius, Math.min(room, lift + 0.015F), breath, rgb,
                     RitualDissolve.previous(age, index));
             float etching = alpha * RitualSatelliteDynamics.etchingAlpha(age, index, path);
             if (etching > 0) {
                 Point head = path.sample(reveal).scale(radius);
                 // 多段光尾贴合折角，不能跨过未刻写纹路，也不再使用统一蓝色光笔。
                 satelliteWindow(out, matrix, path, Math.max(0, reveal - 0.1F), reveal,
-                        radius, Math.min(room, 0.055F), 0.04F, etching * 0.8F, rgb);
+                        radius, Math.min(room, lift + 0.055F), 0.04F, etching * 0.8F, rgb);
                 float flare = 0.085F + 0.025F * (float) Math.sin(age * 0.08 + index);
                 satelliteStroke(out, matrix, new Point(head.x() - flare, 0, head.z()),
-                        new Point(head.x() + flare, 0, head.z()), Math.min(room, 0.06F), 0.022F, etching, rgb);
+                        new Point(head.x() + flare, 0, head.z()), Math.min(room, lift + 0.06F), 0.022F, etching, rgb);
                 satelliteStroke(out, matrix, new Point(head.x(), 0, head.z() - flare),
-                        new Point(head.x(), 0, head.z() + flare), Math.min(room, 0.06F), 0.022F, etching, rgb);
+                        new Point(head.x(), 0, head.z() + flare), Math.min(room, lift + 0.06F), 0.022F, etching, rgb);
             }
         }
         float ready = RitualSatelliteDynamics.readyAlpha(age, index)
@@ -693,24 +747,36 @@ public final class RitualRenderer {
         RitualDisintegrationRenderer.satellite(out, matrix, path, reveal, scale, y, alpha, rgb, dissolve);
     }
 
+    // Broken light well: a faint vertical face with a bright lower lip and spaced dividers.
+    private static void edge(VertexConsumer out, Matrix4f m, Point a, Point b, float depth,
+                             float ink, boolean notch, int color) {
+        if (ink <= 0) return;
+        float alpha = ink * (notch ? 0.26F : 0.085F);
+        tinted(out, m, a.x(), a.y(), a.z(), alpha, color);
+        tinted(out, m, b.x(), b.y(), b.z(), alpha, color);
+        tinted(out, m, b.x(), b.y()-depth, b.z(), alpha*0.25F, color);
+        tinted(out, m, a.x(), a.y()-depth, a.z(), alpha*0.25F, color);
+        satelliteStroke(out, m, a, b, -depth, depth*0.085F, ink*(notch ? 0.88F : 0.48F), color);
+    }
+
     static void satelliteStroke(VertexConsumer out, Matrix4f m, Point a, Point b,
                                          float y, float width, float alpha, int rgb) {
         float dx = b.x() - a.x(), dz = b.z() - a.z();
         float length = (float) Math.hypot(dx, dz);
         if (length < 0.00001F) return;
         float nx = -dz / length * width, nz = dx / length * width;
-        tinted(out, m, a.x() - nx, y, a.z() - nz, alpha, rgb);
-        tinted(out, m, a.x() + nx, y, a.z() + nz, alpha, rgb);
-        tinted(out, m, b.x() + nx, y, b.z() + nz, alpha, rgb);
-        tinted(out, m, b.x() - nx, y, b.z() - nz, alpha, rgb);
+        tinted(out, m, a.x() - nx, a.y() + y, a.z() - nz, alpha, rgb);
+        tinted(out, m, a.x() + nx, a.y() + y, a.z() + nz, alpha, rgb);
+        tinted(out, m, b.x() + nx, b.y() + y, b.z() + nz, alpha, rgb);
+        tinted(out, m, b.x() - nx, b.y() + y, b.z() - nz, alpha, rgb);
         // 保留侧视厚度，但不引入新的实体或全屏叠色。
-        tinted(out, m, a.x(), y - width * 0.5F, a.z(), alpha * 0.55F, rgb);
-        tinted(out, m, a.x(), y + width * 0.5F, a.z(), alpha * 0.55F, rgb);
-        tinted(out, m, b.x(), y + width * 0.5F, b.z(), alpha * 0.55F, rgb);
-        tinted(out, m, b.x(), y - width * 0.5F, b.z(), alpha * 0.55F, rgb);
+        tinted(out, m, a.x(), a.y() + y - width * 0.5F, a.z(), alpha * 0.55F, rgb);
+        tinted(out, m, a.x(), a.y() + y + width * 0.5F, a.z(), alpha * 0.55F, rgb);
+        tinted(out, m, b.x(), b.y() + y + width * 0.5F, b.z(), alpha * 0.55F, rgb);
+        tinted(out, m, b.x(), b.y() + y - width * 0.5F, b.z(), alpha * 0.55F, rgb);
     }
 
-    private static void tinted(VertexConsumer out, Matrix4f m, float x, float y, float z, float alpha, int rgb) {
+    static void tinted(VertexConsumer out, Matrix4f m, float x, float y, float z, float alpha, int rgb) {
         out.vertex(m, x, y, z).color(((rgb >> 16) & 255) / 255.0F, ((rgb >> 8) & 255) / 255.0F,
                 (rgb & 255) / 255.0F, RitualTimeline.clamp(alpha)).endVertex();
     }
@@ -765,23 +831,24 @@ public final class RitualRenderer {
         for (int lane = 0; lane < RitualConstruction.TRACE_COUNT; lane++) {
             float phase = RitualConstruction.tracePhase(progress, lane);
             Point head = RitualConstruction.tip(progress, lane, radius);
+            float headY = head.y();
             Point previous = null;
             // 轨迹只追随当前新增的图层，不用整圈光环代替构建位置。
             for (int step = 0; step <= 8; step++) {
                 float p = phase - (8 - step) * 0.006F;
                 if (p < 0) continue;
                 Point point = RitualConstruction.stroke(progress, lane, p).scale(radius);
-                if (previous != null) glowLine(out, matrix, previous.x(), 0.04F, previous.z(),
-                        point.x(), 0.04F, point.z(), width, alpha * (0.2F + step * 0.1F));
+                if (previous != null && Math.hypot(point.x()-previous.x(),point.z()-previous.z()) < 0.85) glowLine(out, matrix, previous.x(), previous.y()+0.04F, previous.z(),
+                        point.x(), point.y()+0.04F, point.z(), width, alpha * (0.2F + step * 0.1F));
                 previous = point;
             }
             float flare = width * (3.5F + 1.2F * (float) Math.sin(age * 0.1 + lane));
-            glowLine(out, matrix, head.x() - flare, 0.055F, head.z(),
-                    head.x() + flare, 0.055F, head.z(), width * 0.65F, alpha);
-            glowLine(out, matrix, head.x(), 0.055F, head.z() - flare,
-                    head.x(), 0.055F, head.z() + flare, width * 0.65F, alpha);
+            glowLine(out, matrix, head.x() - flare, headY + 0.055F, head.z(),
+                    head.x() + flare, headY + 0.055F, head.z(), width * 0.65F, alpha);
+            glowLine(out, matrix, head.x(), headY + 0.055F, head.z() - flare,
+                    head.x(), headY + 0.055F, head.z() + flare, width * 0.65F, alpha);
             pose.pushPose();
-            pose.translate(head.x(), 0.06, head.z());
+            pose.translate(head.x(), headY + 0.06, head.z());
             float pulse = RitualConstruction.fraction(age / 24 + lane * 0.137F);
             ring(out, pose.last().pose(), width * (2 + pulse * 9), width, 0,
                     alpha * (1 - pulse) * 0.7F);
@@ -848,12 +915,12 @@ public final class RitualRenderer {
     }
 
     /** 两个正交截面保证光流从地面、侧面与高空观看均有厚度。 */
-    private static void glowLine(VertexConsumer out, Matrix4f m, float x0, float y0, float z0,
+    static void glowLine(VertexConsumer out, Matrix4f m, float x0, float y0, float z0,
                                  float x1, float y1, float z1, float width, float alpha) {
         glowLine(out, m, x0, y0, z0, x1, y1, z1, width, alpha, 0x38A1FF);
     }
 
-    private static void glowLine(VertexConsumer out, Matrix4f m, float x0, float y0, float z0,
+    static void glowLine(VertexConsumer out, Matrix4f m, float x0, float y0, float z0,
                                  float x1, float y1, float z1, float width, float alpha, int rgb) {
         float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
         float horizontal = (float) Math.sqrt(dx * dx + dz * dz);

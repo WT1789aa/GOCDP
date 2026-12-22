@@ -58,7 +58,7 @@ public final class RitualScheduleTest {
         check(started + RitualSequence.PRELUDE_TICKS == submitted + 1_940, "预约后完整播放1740刻前奏");
         check(started + RitualSequence.BEAM_START_TICK == submitted + 3_260, "延迟200刻后再等153秒发射");
         check(started + RitualSequence.IMPACT_TICK == submitted + 3_266, "实际触地为延迟加3066 tick");
-        check(started + RitualSequence.TOTAL_TICKS == submitted + 3_356, "场景清理同步顺延");
+        check(started + RitualSequence.TOTAL_TICKS == submitted + 3_566, "场景清理同步顺延");
         check(schedule.size() == 0 && schedule.pollDue(1_201).isEmpty(), "启动后不会重复出队");
         check(due.get(0).remaining(1_300) == 0, "状态倒计时不出现负数");
     }

@@ -39,7 +39,7 @@ public final class RitualBeamGeometryTest {
                 if (r < 0.0001) centers++;
             } else {
                 check(alpha >= 0 && alpha < 255, "光晕独立半透明，不能混入柱身批次");
-                check(r >= radius - 0.0001 && r <= radius * 1.801, "柔光只在柱外，不生成另一个浅色核心");
+                check(r >= radius - 0.0001 && r <= radius * 3.101, "柔光只在柱外，不生成另一个浅色核心");
             }
         }
     }
@@ -55,7 +55,7 @@ public final class RitualBeamGeometryTest {
             check(solid.centers == RitualBeamRenderer.SEGMENTS * 4, "从柱内也不能看穿两端");
             Capture glow = new Capture(bottom, top, radius, false);
             RitualBeamRenderer.glow(glow, new Matrix4f(), bottom, top, radius, 1);
-            check(glow.vertices == RitualBeamRenderer.SEGMENTS * 24, "四层柱辉与两端环形柔光预算固定");
+            check(glow.vertices == RitualBeamRenderer.SEGMENTS * 12, "连续柱辉与两端环形柔光预算固定");
             frames++;
         }
         Capture empty = new Capture(0, 150, 0, true);

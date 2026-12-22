@@ -28,9 +28,9 @@ public final class RitualCameraFramingTest {
         }
     }
     public static void main(String[] args) {
-        int[] wide = {0, 2, 3, 5, 6, 9, 10, 11, 12, 13, 15, 17};
+        int[] wide = {0, 2, 3, 5, 6, 9, 10, 11, 12, 13, 15, 17, 19};
         // 双层包络基准不变；r51只继续收近可见漩涡的三个全景。
-        double[] oldRadius = {17, 17, 48, 64, 248, 236, 240, 222, 232, 220, 300, 300};
+        double[] oldRadius = {17, 17, 48, 64, 248, 236, 240, 222, 232, 220, 300, 300, 300};
         for (int i = 0; i < wide.length; i++) {
             var p = RitualCameraPath.sample(RitualCameraPath.shotStart(wide[i]), HEIGHT);
             double ratio = Math.hypot(p.x(), p.z()) / oldRadius[i];

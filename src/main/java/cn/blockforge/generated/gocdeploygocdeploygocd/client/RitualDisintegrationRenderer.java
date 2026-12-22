@@ -2,6 +2,7 @@ package cn.blockforge.generated.gocdeploygocdeploygocd.client;
 
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConstruction.Point;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualDisintegration;
+import cn.blockforge.generated.gocdeploygocdeploygocd.RitualBlueSeal;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualSatelliteStyle;
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualTimeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -9,31 +10,20 @@ import org.joml.Matrix4f;
 
 /** 只发出顶点，不创建缓冲或材质；实际渲染与无窗口顶点测试共享同一实现。 */
 final class RitualDisintegrationRenderer {
-    /** 同一完整图集分片抬升、卷曲和退场；UV不变，不倒放构建或复制阵图。 */
-    static void main(VertexConsumer out, Matrix4f matrix, float alpha, float progress) {
-        int cells = RitualDisintegration.MAIN_CELLS;
-        float u0 = (3 * 512 + 8.5F) / 2048, uvSize = 495.0F / 2048;
-        for (int x = 0; x < cells; x++) {
-            for (int z = 0; z < cells; z++) {
-                float cx = ((x + 0.5F) * 2 / cells - 1) * RitualTimeline.RADIUS;
-                float cz = ((z + 0.5F) * 2 / cells - 1) * RitualTimeline.RADIUS;
-                Point offset = RitualDisintegration.offset(progress, cx, cz, RitualTimeline.RADIUS);
-                float ink = alpha * RitualDisintegration.ink(progress, cx, cz, RitualTimeline.RADIUS);
-                if (ink <= 0) continue;
-                dissolveVertex(out, matrix, x, z, cells, u0, uvSize, ink, offset);
-                dissolveVertex(out, matrix, x, z + 1, cells, u0, uvSize, ink, offset);
-                dissolveVertex(out, matrix, x + 1, z + 1, cells, u0, uvSize, ink, offset);
-                dissolveVertex(out, matrix, x + 1, z, cells, u0, uvSize, ink, offset);
+    static void main(VertexConsumer out, Matrix4f matrix, float alpha, float dissolve, float age, float glow) {
+        if (alpha <= 0) return;
+        RitualBlueSeal.emit(age, dissolve, (part,a,b,y,width,ink,flare) -> {
+            float light = alpha * ink;
+            float edge = light * glow * (1 + 0.62F * flare);
+            // 细字保留负空间。蓝色光边和冷白芯共享同一笔画与解离位移。
+            if (edge > 0) {
+                stroke(out,matrix,a,b,y,width*8.6F,edge*0.065F,0x134DFF);
+                stroke(out,matrix,a,b,y,width*4.1F,edge*0.145F,0x007CFF);
+                stroke(out,matrix,a,b,y,width*2.0F,edge*0.40F,0x00B5FF);
             }
-        }
-    }
-
-    private static void dissolveVertex(VertexConsumer out, Matrix4f matrix, int x, int z, int cells,
-                                        float uv0, float uvSize, float alpha, Point offset) {
-        float px = x * 2.0F / cells - 1, pz = z * 2.0F / cells - 1;
-        out.vertex(matrix, px * RitualTimeline.RADIUS + offset.x(), offset.y(), pz * RitualTimeline.RADIUS + offset.z())
-                .color(1F, 1F, 1F, RitualTimeline.clamp(alpha))
-                .uv(uv0 + x / (float) cells * uvSize, uv0 + z / (float) cells * uvSize).endVertex();
+            stroke(out,matrix,a,b,y,width,light*(0.78F+0.22F*flare),0x78E6FF);
+            stroke(out,matrix,a,b,y,width*0.46F,light*(0.52F+0.38F*flare),0xEDFAFF);
+        });
     }
 
     static void satellite(VertexConsumer out, Matrix4f matrix, RitualSatelliteStyle.Path path,

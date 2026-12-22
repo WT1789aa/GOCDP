@@ -31,7 +31,7 @@ assert 'return viewerActive && scene != null && watchers.contains(player)' in ne
 assert 'count > buffer.readableBytes() / 16' in network
 assert 'scene == null && count != 0' in network
 assert '!watchers.add(buffer.readUUID())' in network
-assert 'PROTOCOL = "9"' in network
+assert 'PROTOCOL = "10"' in network
 assert '@SubscribeEvent(priority = EventPriority.HIGHEST)\n    public static void hideCameraPlayers(RenderPlayerEvent.Pre event)' in client
 assert 'state.hidesPlayer(active(), event.getEntity().getUUID())) event.setCanceled(true)' in client
 assert 'ticks - received <= 100' in client

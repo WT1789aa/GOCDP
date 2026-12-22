@@ -11,6 +11,7 @@ public final class GeneratedMod {
     public GeneratedMod() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, RitualConfig.COMMON);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, RitualConfig.CLIENT);
+        ScarData.register();
         RitualNetwork.register();
         NukeRegistry.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
     }

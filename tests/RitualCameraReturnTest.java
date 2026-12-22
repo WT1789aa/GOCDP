@@ -4,8 +4,11 @@ public final class RitualCameraReturnTest {
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static void near(double a, double b, String message) { check(Math.abs(a - b) < 0.00001, message); }
     public static void main(String[] args) {
-        check(RitualCameraReturn.START_TICK == 3226, "白屏完全结束才开始回位，不改变演出时序");
+        check(RitualCameraReturn.START_TICK == 3366, "日轮熄灭后回位");
         check(RitualCameraReturn.START_TICK >= RitualSequence.TOTAL_TICKS, "返程不得打断原演出");
+        check(RitualCameraReturn.inRange(512.0 * 512), "512格应允许");
+        check(!RitualCameraReturn.inRange(512.0 * 512 + 1), "超过512格应拒绝");
+        check(!RitualCameraReturn.inRange(Double.NaN), "非数值距离应拒绝");
         int previousDuration = 0;
         for (int d = 0; d <= 100000; d++) {
             int duration = RitualCameraReturn.duration(d);

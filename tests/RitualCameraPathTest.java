@@ -28,14 +28,16 @@ public final class RitualCameraPathTest {
         float height = RitualOptions.AUTO_HEIGHT;
         double maxStep = 0;
         int downward = 0, upward = 0, cutCount = 0, transitionCount = 0;
-        check(RitualCameraPath.shotCount() == 18, "保留无三角小阵特写，并新增一段上层漩涡特写");
+        check(RitualCameraPath.shotCount() == 20, "保留无三角小阵特写，并新增一段上层漩涡特写");
+        var hold=RitualCameraPath.sample(3089,height);
+        for(float t=3089;t<3116;t+=.125F) check(hold.equals(RitualCameraPath.sample(t,height)),"静止构图");
         for (int shot = 0; shot < RitualCameraPath.shotCount(); shot++) {
             int start = RitualCameraPath.shotStart(shot), end = RitualCameraPath.shotEnd(shot);
             if (shot == 0) check(start == 0, "第一镜从第0刻开始");
             else check(start == RitualCameraPath.shotEnd(shot - 1), "分镜不能有空档或重叠");
             int duration = end - start;
             boolean extended = start == RitualSequence.PRELUDE_TICKS;
-            check(extended ? end == RitualSequence.CHANNEL_START_TICK && duration == 355 : duration >= 120 && duration <= 300,
+            check(shot==17 ? duration==32 : shot==18 ? duration==48 : extended ? end == RitualSequence.CHANNEL_START_TICK && duration == 355 : duration >= 120 && duration <= 300,
                     "只将已删特写的全部时间并入前镜：" + shot + " 时长=" + duration);
             var first = RitualCameraPath.sample(start, height);
             float steadyStart = start + 1;

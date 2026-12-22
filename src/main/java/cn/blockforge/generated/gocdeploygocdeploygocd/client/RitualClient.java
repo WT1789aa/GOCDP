@@ -66,7 +66,6 @@ public final class RitualClient {
             (RitualGrandSeal.BEAM_COLOR & 255) / 255.0F), 0.8F);
     private static ClientLevel world;
     private static long ticks;
-    private static long shockStarted = -1000;
     private static final Map<UUID, Long> RECENT_IMPACTS = new HashMap<>();
     private static final List<SoundInstance> IMPACT_SOUNDS = new ArrayList<>();
     private record TremorClock(int age, long received) {
@@ -85,6 +84,11 @@ public final class RitualClient {
         @SubscribeEvent
         public static void setup(FMLClientSetupEvent event) {
             event.enqueueWork(() -> {
+                cn.blockforge.generated.gocdeploygocdeploygocd.ScarSync.client=ScarView::receive;
+                cn.blockforge.generated.gocdeploygocdeploygocd.ScarClamp.receiver=p->{
+                    var local=Minecraft.getInstance().player;
+                    if(local!=null && local.getId()==p.entity() && local.getHealth()>p.value())local.setHealth(p.value());
+                };
                 RitualNetwork.clientReceiver = RitualClient::accept;
                 RitualNetwork.impactReceiver = RitualClient::impact;
                 RitualNetwork.tremorReceiver = RitualClient::tremors;
@@ -118,6 +122,9 @@ public final class RitualClient {
             earthGround[slot] = height;
             return height;
         }
+        RestEffects rest;
+        cn.blockforge.generated.gocdeploygocdeploygocd.client.rest.SkyFracture fracture;
+        float restAge = -1;
         long received;
         int baseAge;
         float previousAge;
@@ -166,7 +173,12 @@ public final class RitualClient {
 
         float sceneAge(float partial) {
             // 心跳每秒校时，遇到服务器卡顿最多向前外推25刻，不在客户端提前播完整场事件。
-            return baseAge + Math.min(25.0F, ticks - received + partial);
+            float value=baseAge + Math.min(25.0F, ticks - received + partial);
+            if (value>=RitualSequence.IMPACT_TICK || restAge>=0) {
+                restAge=Math.max(restAge,value);
+                return restAge;
+            }
+            return value;
         }
 
         void close() {
@@ -233,7 +245,7 @@ public final class RitualClient {
             }
             double distanceSquared = visual.distanceSquared(mc.player.position());
             boolean near = distanceSquared <= 64 * 64;
-            if (near && RitualConfig.SOUND.get() && distanceVolume(visual) > 0.001F
+            if (near && !ScarCover.active() && RitualConfig.SOUND.get() && distanceVolume(visual) > 0.001F
                     && age < RitualTimeline.BEAM_START_TICK) {
                 if (visual.ambient == null || visual.ambient.isStopped()) {
                     visual.ambient = new Ambient(visual);
@@ -244,7 +256,7 @@ public final class RitualClient {
                 mc.getSoundManager().stop(visual.ambient);
                 visual.ambient = null;
             }
-            if (near && RitualConfig.SOUND.get()) {
+            if (near && !ScarCover.active() && RitualConfig.SOUND.get()) {
                 float sceneAge = visual.sceneAge(0);
                 for (int boundary : new int[]{RitualPrelude.SEED_COMPLETE, RitualPrelude.RISE_START,
                         RitualPrelude.LARGE_COMPLETE, RitualPrelude.UNFOLD_START, RitualPrelude.UNFOLD_COMPLETE}) {
@@ -275,10 +287,7 @@ public final class RitualClient {
                     && mc.options.particles().get() != ParticleStatus.MINIMAL) {
                 boolean reduced = mc.options.particles().get() == ParticleStatus.DECREASED;
                 int count = reduced ? 40 : 160;
-                if (age >= 0) particles(mc, visual, age, count);
-                if (visual.previousAge < RitualTimeline.IMPACT_TICK && age >= RitualTimeline.IMPACT_TICK) {
-                    impactParticles(mc, visual, reduced ? 160 : 480);
-                }
+                if (age >= 0 && age < RitualTimeline.IMPACT_TICK) particles(mc, visual, age, count);
             }
             visual.previousAge = Math.max(visual.previousAge, age);
             visual.previousSceneAge = Math.max(visual.previousSceneAge, visual.sceneAge(0));
@@ -418,7 +427,7 @@ public final class RitualClient {
         for (int lane = 0; lane < RitualConstruction.TRACE_COUNT; lane += stride) {
             Point point = RitualConstruction.tip(build, lane, RitualTimeline.RADIUS);
             double x = visual.origin.x + point.x(), z = visual.origin.z + point.z();
-            double y = visual.origin.y + visual.sealHeight + 0.08;
+            double y = visual.origin.y + visual.sealHeight + 0.08 + point.y();
             if (mc.level.random.nextFloat() > strength) continue;
             // 刻写位置的星火与法阵上的光笔尖共用采样点。
             blueConstructionParticle(mc, visual, age, ParticleTypes.END_ROD, x, y, z,
@@ -475,19 +484,21 @@ public final class RitualClient {
         }
     }
 
-    private static void impactParticles(Minecraft mc, Visual visual, int count) {
-        for (int i = 0; i < count; i++) {
-            double angle = i * Math.PI * 2 / count;
-            double speed = 0.15 + mc.level.random.nextDouble() * 0.7;
-            mc.level.addParticle(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK, true,
-                    visual.origin.x + Math.cos(angle) * 3, visual.origin.y + 0.2,
-                    visual.origin.z + Math.sin(angle) * 3, Math.cos(angle) * speed,
-                    0.05 + mc.level.random.nextDouble() * 0.35, Math.sin(angle) * speed);
+    // Leave the player's music, game settings and other mods' sounds untouched.
+    static void quietImpact() {
+        var manager=Minecraft.getInstance().getSoundManager();
+        IMPACT_SOUNDS.forEach(manager::stop);
+        IMPACT_SOUNDS.clear();
+        for (Visual v:SCENES.values()) {
+            v.accents.forEach(manager::stop);
+            v.accents.clear();
+            if(v.ambient!=null){
+                v.ambient.finish();
+                manager.stop(v.ambient);
+                v.ambient=null;
+            }
         }
-        mc.level.addParticle(ParticleTypes.FLASH, true, visual.origin.x, visual.origin.y + 0.3,
-                visual.origin.z, 0, 0, 0);
     }
-
     private static void impact(RitualNetwork.Impact packet) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -496,8 +507,7 @@ public final class RitualClient {
             world = mc.level;
         }
         if (RECENT_IMPACTS.putIfAbsent(packet.id(), ticks) != null) return;
-        shockStarted = ticks;
-        if (!RitualConfig.SOUND.get()) return;
+        if (ScarCover.active() || !RitualConfig.SOUND.get()) return;
         // 相对听者播放且不按距离衰减，所有维度的在线玩家都能听见。
         for (SoundInstance sound : IMPACT_SOUNDS) mc.getSoundManager().stop(sound);
         IMPACT_SOUNDS.clear();
@@ -515,45 +525,12 @@ public final class RitualClient {
     }
 
     @SubscribeEvent
-    public static void flash(TickEvent.RenderTickEvent event) {
-        // 帧末事件不受F1影响，并且每帧只画一次，避免开关界面时白屏消失或叠加。
-        if (event.phase != TickEvent.Phase.END) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || mc.noRender) return;
-        float elapsed = ticks - shockStarted + (mc.isPaused() ? 0 : event.renderTickTime);
-        int alpha = Math.round(255 * RitualTimeline.flashAlpha(elapsed));
-        if (alpha <= 0) return;
-
-        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        // 不依赖界面是否绘制过：自行建立全屏正交投影，绘制后恢复矩阵与颜色。
-        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        VertexSorting sorting = RenderSystem.getVertexSorting();
-        float[] color = RenderSystem.getShaderColor().clone();
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        try {
-            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, graphics.guiWidth(),
-                    graphics.guiHeight(), 0, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
-            modelView.setIdentity();
-            modelView.translate(0, 0, -2000);
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (alpha << 24) | 0xFFFFFF);
-            graphics.flush();
-        } finally {
-            modelView.popPose();
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.setProjectionMatrix(projection, sorting);
-            RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
-        }
-    }
-
-    @SubscribeEvent
     public static void shake(ViewportEvent.ComputeCameraAngles event) {
         // 镜头事件独立于GUI，不读取hideGui，F1不会禁用或重置震荡。
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         float partial = mc.isPaused() ? 0 : (float) event.getPartialTick();
+        if (RitualConfig.REST_MODE.get()==2) return;
         float gentle = 0;
         // 多场仪式只取最大强度，不能叠成剧烈晃动；纯相机角度，不更改玩家朝向。
         for (TremorClock clock : TREMORS.values()) {
@@ -564,8 +541,14 @@ public final class RitualClient {
         event.setYaw(event.getYaw() + (float) Math.sin(phase * 0.71) * 0.12F * gentle);
         event.setPitch(event.getPitch() + (float) Math.sin(phase * 0.93) * 0.18F * gentle);
         event.setRoll(event.getRoll() + (float) Math.sin(phase * 0.57) * 0.22F * gentle);
-        float elapsed = ticks - shockStarted + partial;
-        float strength = RitualTimeline.shockStrength(elapsed);
+
+        float strength=0, elapsed=0;
+        for (Visual v : SCENES.values()) {
+            float t=v.age(partial)-RitualTimeline.IMPACT_TICK-46;
+            float power=RitualTimeline.shockStrength(t)*RitualTimeline.clamp(
+                    1-(float)Math.sqrt(v.distanceSquared(mc.gameRenderer.getMainCamera().getPosition()))/360);
+            if (power>strength) {strength=power;elapsed=t;}
+        }
         if (strength <= 0) return;
         event.setYaw(event.getYaw() + (float) Math.sin(elapsed * 2.7) * 1.2F * strength);
         event.setPitch(event.getPitch() + (float) Math.sin(elapsed * 3.9) * 1.8F * strength);
@@ -623,12 +606,12 @@ public final class RitualClient {
         TREMORS.clear();
         clear();
         world = null;
+        ScarView.clear();
     }
 
     private static void clear() {
         for (Visual visual : SCENES.values()) visual.close();
         SCENES.clear();
-        shockStarted = -1000;
         RECENT_IMPACTS.clear();
         Minecraft mc = Minecraft.getInstance();
         for (SoundInstance sound : IMPACT_SOUNDS) mc.getSoundManager().stop(sound);

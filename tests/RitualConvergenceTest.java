@@ -23,7 +23,7 @@ public final class RitualConvergenceTest {
     }
     public static void main(String[] args) {
         check(RitualConvergence.START == 1000 && RitualConvergence.END == 1170, "从预展开开始，原退场刻结束");
-        check(RitualSequence.IMPACT_TICK == 3066 && RitualSequence.TOTAL_TICKS == 3156, "原发射和总时长不变");
+        check(RitualSequence.IMPACT_TICK == 3066 && RitualSequence.TOTAL_TICKS == 3366, "原触地时刻与新总时长");
         int total = 0;
         for (float height : new float[]{12,110,130,256}) {
             float ceiling = RitualSequence.sceneTop(height);

@@ -1,7 +1,7 @@
 plugins { id 'java'; id 'net.minecraftforge.gradle' version '[6.0,6.2)' }
-version = '1.0.0-r51'
+version = '1.3.64-alpha.3.5'
 group = 'cn.blockforge.generated.gocdeploygocdeploygocd'
-base { archivesName = 'gocdeploy-1.20.1' }
+base { archivesName = 'gocdp-forge-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
 dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
@@ -60,7 +60,7 @@ tasks.register('verifyGrandBand', JavaExec) {
 sourceSets.test.java {
     srcDir 'tests'
     include 'cn/**/*.java', 'RitualConvergenceTest.java', 'RitualOuterVortexTest.java', 'RitualOuterFramingTest.java',
-            'RitualDisintegrationTest.java', 'RitualCameraPathTest.java', 'RitualCameraFramingTest.java', 'RitualCameraTransitionsTest.java'
+            'RitualDisintegrationTest.java', 'RitualCameraPathTest.java', 'RitualCameraFramingTest.java', 'RitualCameraTransitionsTest.java', 'RitualReliefTest.java'
 }
 tasks.register('verifyConvergence', JavaExec) {
     dependsOn testClasses
@@ -87,11 +87,11 @@ tasks.register('verifyDisintegration', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'RitualDisintegrationTest'
 }
-['RitualCameraPathTest', 'RitualCameraFramingTest', 'RitualCameraTransitionsTest'].each { testName ->
+['RitualCameraPathTest', 'RitualCameraFramingTest', 'RitualCameraTransitionsTest', 'RitualReliefTest'].each { testName ->
     tasks.register('verify' + testName, JavaExec) {
         dependsOn testClasses
         classpath = sourceSets.test.runtimeClasspath
         mainClass = testName
     }
 }
-tasks.named('jar') { dependsOn 'verifyWorldFrame', 'verifyDisintegrationFrame', 'verifyDisintegration', 'verifyRitualCameraPathTest', 'verifyRitualCameraFramingTest', 'verifyRitualCameraTransitionsTest', 'verifyDissolveFrame', 'verifyRuneOrbitFrame', 'verifyCommandTree', 'verifyBeamGeometry', 'verifyCameraPacket', 'verifyRuneInk', 'verifyGrandBand', 'verifyConvergence', 'verifyOuterVortex', 'verifyOuterFraming' }
+tasks.named('jar') { dependsOn 'verifyWorldFrame', 'verifyRitualReliefTest', 'verifyDisintegrationFrame', 'verifyDisintegration', 'verifyRitualCameraPathTest', 'verifyRitualCameraFramingTest', 'verifyRitualCameraTransitionsTest', 'verifyDissolveFrame', 'verifyRuneOrbitFrame', 'verifyCommandTree', 'verifyBeamGeometry', 'verifyCameraPacket', 'verifyRuneInk', 'verifyGrandBand', 'verifyConvergence', 'verifyOuterVortex', 'verifyOuterFraming' }

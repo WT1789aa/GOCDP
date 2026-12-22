@@ -12,12 +12,43 @@ public final class RitualGrandSeal {
     public static final int BEAM_CORE_COLOR = BEAM_COLOR;
     private static final double TAU = Math.PI * 2;
 
-    /** 坐标和线宽均为展开完成后的格数；各内部圆阵绕自己的中心旋转。 */
-    public record Stroke(Point a, Point b, float width) { }
-    public record Layer(String name, float x, float z, boolean rotating, float appear,
+    public static final float INNER_RIM = 183, SUN_RADIUS = 77, HUB_RADIUS = 27;
+    public static final float ORBIT = 139, SEAL_RADIUS = 39, SEAL_INNER = 31;
+    static final float ARC_CENTER = 237, ARC_RADIUS = 136, HALF_BAND = 6;
+    static final int ARC_STEPS = 96;
+    private static final double THIRD = TAU / 3;
+    // 正下方仰视（偏航 0°）时，世界 +X 对应画面左方，+Z 对应下方。
+    private static final double FIRST = Math.toRadians(-14);
+
+    public record Stroke(Point a, Point b, float width, int group) {
+        public Stroke(Point a, Point b, float width) { this(a,b,width,0); }
+    }
+
+    /** 单帧变换，角度按 PoseStack 的 Y 轴正向。公转只改变印心，自转只作用于局部笔画。 */
+    public record Placement(float x, float z, float degrees, float cos, float sin) {
+        public float radius(float u, float v) {
+            return (float)Math.hypot(x + u*cos + v*sin, z + v*cos - u*sin);
+        }
+        Point position(Point p, float scale) {
+            return new Point((x+p.x()*cos+p.z()*sin)*scale, p.y(), (z+p.z()*cos-p.x()*sin)*scale);
+        }
+    }
+
+    public record Layer(String name, int part, float x, float z, float spin, float appear,
                         List<Stroke> strokes) {
         public float alpha(float progress) {
             return RitualTimeline.clamp((progress - appear) / 0.22F);
+        }
+        public boolean rotating() { return spin != 0; }
+        public boolean orbiting() { return x != 0 || z != 0; }
+
+        public Placement placement(float age) {
+            float base = RitualTimeline.grandRotationDegrees(age);
+            float degrees = spin * base;
+            double axis = Math.toRadians(degrees);
+            double orbit = orbiting() ? Math.toRadians(-3 * base) : 0;
+            float c = (float)Math.cos(orbit), s = (float)Math.sin(orbit);
+            return new Placement(x*c+z*s, z*c-x*s, degrees, (float)Math.cos(axis), (float)Math.sin(axis));
         }
     }
 
@@ -26,117 +57,140 @@ public final class RitualGrandSeal {
     }
     public static List<Layer> layers() { return Cache.LAYERS; }
 
-    /** 与PoseStack的正Y轴旋转一致，离线预览和数值测试共用。 */
+    /** 预览、轨迹和几何测试与游戏共享当帧的公转和本地旋转。 */
     public static Point position(Layer layer, Point point, float age) {
-        double angle = Math.toRadians(layer.rotating ? RitualTimeline.grandRotationDegrees(age) : 0);
-        float scale = RitualTimeline.grandScale(age);
-        return new Point((layer.x + (float) (point.x() * Math.cos(angle) + point.z() * Math.sin(angle))) * scale,
-                0, (layer.z + (float) (-point.x() * Math.sin(angle) + point.z() * Math.cos(angle))) * scale);
+        return layer.placement(age).position(point, RitualTimeline.grandScale(age));
     }
 
     private static List<Layer> build() {
         List<Layer> layers = new ArrayList<>();
         Pen outer = new Pen();
-        outer.circle(200, 256, 0.48F);
-        outer.circle(183, 256, 0.40F);
-        outer.runeRing(191.5F, 144, 2.9F, 0.17F);
-        layers.add(outer.layer("外侧双环与符文带", 0, 0, false, 0));
+        outer.circle(RitualTimeline.GRAND_RADIUS, 256, 0.48F);
+        outer.circle(INNER_RIM, 256, 0.40F);
+        outer.runeRing(191.5F, 144, 3.25F, 0.20F);
+        layers.add(outer.layer("外侧双环与符文带", RitualRelief.OUTER, 0, 0));
 
         Pen bands = new Pen();
-        // 图中两侧内弯的符文带，保持外环与内阵之间的留白。
-        for (int sign : new int[] {-1, 1}) {
-            bands.curve(sign, 0, 0.28F);
-            bands.curve(sign, 7, 0.28F);
-            for (int i = 1; i < 35; i++) {
-                float t = i / 35.0F;
-                Point p = curvePoint(sign, 3.5F, t);
-                Point next = curvePoint(sign, 3.5F, Math.min(1, t + 0.002F));
-                bands.rune(p.x(), p.z(), Math.atan2(next.z() - p.z(), next.x() - p.x()),
-                        1.7F, i + sign + 5, 0.13F);
+        for (int i=0; i<3; i++) {
+            bands.group = i;
+            double facing = FIRST + i*THIRD;
+            for (int sign : new int[]{-1,1}) {
+                float radius = ARC_RADIUS + sign*HALF_BAND;
+                double span = halfAngle(radius);
+                Point prev = arc(facing, radius, -span);
+                for (int j=1; j<=ARC_STEPS; j++) {
+                    Point next = arc(facing, radius, span*(2.0*j/ARC_STEPS-1));
+                    bands.line(prev,next,0.34F);
+                    prev = next;
+                }
+            }
+            double span = halfAngle(ARC_RADIUS);
+            // 中线圆弧的等角步长即等弧长，字形沿切向排布，两端避开外框。
+            for (int j=1; j<38; j++) {
+                double a = span*(2.0*j/38-1);
+                Point p = arc(facing,ARC_RADIUS,a);
+                bands.rune(p.x(),p.z(),facing+a-Math.PI/2,3.5F,j*5+i,0.22F);
             }
         }
-        layers.add(bands.layer("内弯符文带", 0, 0, false, 0.12F));
+        layers.add(bands.layer("内弯符文带", RitualRelief.BANDS, 2.2F, 0.12F));
 
         Pen triangle = new Pen();
-        triangle.polygon(180, 3, 1, -Math.PI / 2, 0.57F);
-        triangle.polygon(164, 3, 1, -Math.PI / 2, 0.34F);
-        for (int side = 0; side < 3; side++) {
-            Point a = polar(172, -Math.PI / 2 + side * TAU / 3);
-            Point b = polar(172, -Math.PI / 2 + (side + 1) * TAU / 3);
-            double direction = Math.atan2(b.z() - a.z(), b.x() - a.x());
-            for (int i = 2; i < 39; i++) {
-                float t = i / 40.0F;
-                triangle.rune(a.x() + (b.x() - a.x()) * t, a.z() + (b.z() - a.z()) * t,
-                        direction, 2.0F, i + side * 7, 0.14F);
+        triangle.polygon(180,3,1,-Math.PI/2,0.49F);
+        triangle.polygon(165,3,1,-Math.PI/2,0.36F);
+        for (int side=0; side<3; side++) {
+            Point a = polar(172.5F, -Math.PI/2 + side*THIRD);
+            Point b = polar(172.5F, -Math.PI/2 + (side+1)*THIRD);
+            double direction = Math.atan2(b.z()-a.z(),b.x()-a.x());
+            for (int i=2; i<39; i++) {
+                float t = i/40F;
+                triangle.rune(a.x()+(b.x()-a.x())*t,a.z()+(b.z()-a.z())*t,
+                        direction,2.35F,i+side*7,0.19F);
             }
         }
-        layers.add(triangle.layer("双线大三角", 0, 0, true, 0.20F));
+        layers.add(triangle.layer("双线大三角", RitualRelief.TRIANGLE, -1, 0.20F));
 
-        Pen left = medallion(43, 35, 52);
-        left.line(-25, -25, 25, 25, 0.28F);
-        left.line(-25, 25, 25, -25, 0.28F);
-        // 四象限的独立术式符号，不将内部圆阵做成相同图案。
-        left.rune(0, -20, 0, 7, 1, 0.38F);
-        left.rune(-20, 0, Math.PI / 2, 7, 4, 0.38F);
-        left.rune(20, 0, 0, 7, 6, 0.38F);
-        left.rune(0, 20, 0, 7, 7, 0.38F);
-        layers.add(left.layer("四象符号圆阵", -130, -40, true, 0.34F));
+        Pen quarter = medallion();
+        quarter.line(-SEAL_INNER,0,SEAL_INNER,0,0.30F);
+        quarter.line(0,-SEAL_INNER,0,SEAL_INNER,0.30F);
+        quarter.rune(-13,-13,0,6.5F,1,0.38F);
+        quarter.rune(13,-13,Math.PI/2,6.5F,4,0.38F);
+        quarter.rune(-13,13,0,6.5F,6,0.38F);
+        quarter.rune(13,13,0,6.5F,7,0.38F);
+        layers.add(quarter.seal("四象符号圆阵", RitualRelief.QUARTERS, FIRST-THIRD, 1.1F, 0.34F));
 
-        Pen right = medallion(43, 35, 52);
-        right.polygon(35, 7, 3, -Math.PI / 2, 0.30F);
-        right.polygon(35, 7, 1, -Math.PI / 2, 0.22F);
-        right.circle(2, 16, 0.22F);
-        layers.add(right.layer("七芒星圆阵", 130, -40, true, 0.40F));
-
-        Pen sun = medallion(56, 46, 72);
-        sun.circle(21, 96, 0.28F);
-        sun.circle(1, 12, 0.45F);
-        for (int i = 0; i < 12; i++) {
-            double angle = -Math.PI / 2 + i * TAU / 12;
-            Point a = polar(22, angle - 0.12);
-            Point b = polar(46, angle + 0.13);
-            Point c = polar(31, angle + 0.31);
-            Point d = polar(22, angle + 0.40);
-            sun.line(a, b, 0.32F);
-            sun.line(b, c, 0.32F);
-            sun.line(c, d, 0.32F);
-            sun.line(d, a, 0.20F);
+        Pen star = medallion();
+        star.polygon(SEAL_INNER,8,3,-Math.PI/2,0.31F);
+        // 八条星尖与星谷分两圈刻字，中心保留短符记。
+        for (int i=0; i<8; i++) {
+            double a = i*TAU/8;
+            Point p = polar(18,a), q = polar(24,a+TAU/16);
+            star.rune(p.x(),p.z(),a+Math.PI/2,1.75F,i,0.20F);
+            star.rune(q.x(),q.z(),a+Math.PI/2,2.1F,3*i+1,0.21F);
         }
-        // 日轮中心点即巨型阵总圆心和光柱轴线；圆环、符文及太阳整层围绕此点自转。
-        layers.add(sun.layer("十二焰日轮", 0, 0, true, 0.46F));
+        star.rune(0,0,0,3.4F,6,0.29F);
+        layers.add(star.seal("八芒星印", RitualRelief.STAR, FIRST, -1.05F, 0.37F));
 
-        Pen foot = medallion(26, 21, 32);
-        foot.polygon(18, 3, 1, -Math.PI / 2, 0.32F);
-        foot.polygon(18, 3, 1, Math.PI / 2, 0.32F);
-        foot.circle(2, 16, 0.22F);
-        layers.add(foot.layer("下缘六芒星印", 0, 153, true, 0.54F));
+        Pen sun = new Pen();
+        sun.circle(SUN_RADIUS,160,0.40F);
+        sun.circle(60,144,0.36F);
+        sun.runeRing(68.5F,68,3.05F,0.19F);
+        sun.group = 1;
+        sun.circle(HUB_RADIUS,96,0.38F);
+        sun.circle(1,12,0.60F);
+        for (int i=0; i<12; i++) {
+            double a = -Math.PI/2 + i*TAU/12;
+            sun.group = 2+i;
+            for (int sign : new int[]{-1,1}) {
+                double step = sign*TAU/24;
+                Point joint = polar(37,a+step);
+                // 内圈短尖向外，外层焰线从更高的肩部起笔，不在根部打叉。
+                sun.line(polar(31,a+step),polar(42,a),0.29F);
+                if (i%2==0) {
+                    sun.line(joint,polar(60,a),0.37F);
+                } else {
+                    sun.bezier(joint,polar(45,a+step*0.39-0.09),polar(52,a+step*0.45+0.09),
+                            polar(60,a+0.055),0.33F);
+                }
+            }
+        }
+        layers.add(sun.layer("十二焰日轮", RitualRelief.SUN, 0.8F, 0.46F));
+
+        Pen triad = medallion();
+        for (int i=0; i<3; i++) {
+            double a = Math.PI/2 + i*THIRD;
+            Point vertex = polar(SEAL_INNER,a);
+            Point next = polar(SEAL_INNER,a+THIRD);
+            Point mid = polar(SEAL_INNER/2,a+THIRD/2);
+            triad.line(vertex,next,0.35F);
+            triad.line(mid,polar(SEAL_INNER/2,a-THIRD/2),0.31F);
+            Point p = polar(17,a);
+            triad.rune(p.x(),p.z(),a-Math.PI/2,3.3F,2*i+1,0.27F);
+        }
+        triad.rune(0,0,0,3.4F,2,0.30F);
+        layers.add(triad.seal("内接三角印", RitualRelief.TRIAD, FIRST-2*THIRD, 0.75F, 0.40F));
         return List.copyOf(layers);
     }
 
-    private static Pen medallion(float outer, float inner, int runes) {
-        Pen pen = new Pen();
-        pen.circle(outer, 128, 0.32F);
-        pen.circle(inner, 128, 0.30F);
-        pen.runeRing((outer + inner) / 2, runes, (outer - inner) * 0.27F, 0.13F);
-        return pen;
+    private static Pen medallion() {
+        Pen p = new Pen();
+        p.circle(SEAL_RADIUS,100,0.32F);
+        p.circle(SEAL_INNER,88,0.30F);
+        p.runeRing((SEAL_RADIUS+SEAL_INNER)/2,36,2.05F,0.17F);
+        return p;
     }
 
     private static Point polar(float radius, double angle) {
-        return new Point((float) Math.cos(angle) * radius, 0, (float) Math.sin(angle) * radius);
+        return new Point((float)Math.cos(angle)*radius,0,(float)Math.sin(angle)*radius);
     }
 
-    private static Point curvePoint(int sign, float offset, float t) {
-        float u = 1 - t;
-        // 保留原符文中心线；边界沿单位法线各偏移3.5格，不能只平移X导致弯头夹窄。
-        float x = u * u * u * 91 + 3 * u * u * t * 40
-                + 3 * u * t * t * 65 + t * t * t * 174 + 3.5F;
-        float z = u * u * u * -155 + 3 * u * u * t * -45
-                + 3 * u * t * t * 90 + t * t * t * 50;
-        float dx = 3 * u * u * (40 - 91) + 6 * u * t * (65 - 40) + 3 * t * t * (174 - 65);
-        float dz = 3 * u * u * (-45 + 155) + 6 * u * t * (90 + 45) + 3 * t * t * (50 - 90);
-        float length = (float) Math.hypot(dx, dz);
-        float distance = offset - 3.5F;
-        return new Point(sign * (x + dz / length * distance), 0, z - dx / length * distance);
+    // 两条同心边线各自求与外框内径的交点，端点不悬空、不穿出。
+    private static double halfAngle(double r) {
+        return Math.acos((ARC_CENTER*ARC_CENTER+r*r-INNER_RIM*INNER_RIM)/(2*ARC_CENTER*r));
+    }
+    private static Point arc(double facing, float radius, double angle) {
+        double x = ARC_CENTER - radius*Math.cos(angle), z = -radius*Math.sin(angle);
+        return new Point((float)(x*Math.cos(facing)-z*Math.sin(facing)),0,
+                (float)(x*Math.sin(facing)+z*Math.cos(facing)));
     }
 
     /** 八种直笔符号循环变化；符文由线段构成，400格直径下仍清晰。 */
@@ -151,9 +205,10 @@ public final class RitualGrandSeal {
             {-0.6F, -0.6F, 0.6F, -0.6F, -0.6F, 0.6F, 0.6F, 0.6F}
     };
 
-    private static final class Pen {
-        private final List<Stroke> strokes = new ArrayList<>();
-        void line(Point a, Point b, float width) { strokes.add(new Stroke(a, b, width)); }
+    static final class Pen {
+        int group;
+        final List<Stroke> strokes = new ArrayList<>();
+        void line(Point a, Point b, float width) { strokes.add(new Stroke(a, b, width, group)); }
         void line(float x0, float z0, float x1, float z1, float width) {
             line(new Point(x0, 0, z0), new Point(x1, 0, z1), width);
         }
@@ -165,9 +220,15 @@ public final class RitualGrandSeal {
             for (int i = 0; i < sides; i++) line(polar(radius, angle + i * TAU / sides),
                     polar(radius, angle + (i + step) * TAU / sides), width);
         }
-        void curve(int sign, float offset, float width) {
-            for (int i = 0; i < 96; i++) line(curvePoint(sign, offset, i / 96.0F),
-                    curvePoint(sign, offset, (i + 1) / 96.0F), width);
+        void bezier(Point a, Point b, Point c, Point d, float width) {
+            Point last = a;
+            for (int i=1;i<=12;i++) {
+                float t=i/12F, u=1-t;
+                Point next = new Point(u*u*u*a.x()+3*u*u*t*b.x()+3*u*t*t*c.x()+t*t*t*d.x(),0,
+                        u*u*u*a.z()+3*u*u*t*b.z()+3*u*t*t*c.z()+t*t*t*d.z());
+                line(last,next,width);
+                last=next;
+            }
         }
         void runeRing(float radius, int count, float size, float width) {
             for (int i = 0; i < count; i++) {
@@ -186,8 +247,12 @@ public final class RitualGrandSeal {
                         x + bx * cos - bz * sin, z + bx * sin + bz * cos, width);
             }
         }
-        Layer layer(String name, float x, float z, boolean rotating, float appear) {
-            return new Layer(name, x, z, rotating, appear, List.copyOf(strokes));
+        Layer layer(String name, int part, float spin, float appear) {
+            return new Layer(name,part,0,0,spin,appear,List.copyOf(strokes));
+        }
+        Layer seal(String name, int part, double angle, float spin, float appear) {
+            Point p = polar(ORBIT,angle);
+            return new Layer(name,part,p.x(),p.z(),spin,appear,List.copyOf(strokes));
         }
     }
 

@@ -87,7 +87,7 @@ public final class RitualConstructionTest {
                 for (int step = 0; step < 64; step++) {
                     Point point = RitualConstruction.stroke(progress, lane, step / 64.0F);
                     check(Float.isFinite(point.x()) && Float.isFinite(point.z()), "刻写坐标有限");
-                    close(point.y(), 0, "刻写坐标在阵面上");
+                    check(Math.abs(point.y()*35)<2.6F, "刻写坐标在蓝阵层高范围内");
                     check(Math.hypot(point.x(), point.z()) < 1, "刻写点位于图集有效范围");
                     if (layer == 5 || layer == 6) {
                         // 三角形边的点不能被错误简化成外围圆环。
@@ -121,7 +121,8 @@ public final class RitualConstructionTest {
                             Point expected = RitualConstruction.tip(RitualTimeline.mainProgress(age),
                                     (satellite * 3 + slot) % 24, 35);
                             same(RitualConstruction.satelliteRune(age, satellite, slot, 1, height, ceiling),
-                                    new Point(expected.x(), height, expected.z()), "小阵符文落在当前刻写位置");
+                                    new Point(expected.x(), Math.max(0.25F, Math.min(ceiling, height +
+                                            expected.y())), expected.z()), "小阵符文落在当前刻写位置");
                             // 沿同一次飞行推进时刻，而非在同一帧采样不同起飞批次。
                             Point end = RitualConstruction.satelliteRune(age + period, satellite, slot, 1, height, ceiling);
                             float previousTravel = -1;

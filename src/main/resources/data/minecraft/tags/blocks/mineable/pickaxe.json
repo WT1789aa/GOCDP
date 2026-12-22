@@ -1,4 +1,14 @@
 {
   "replace": false,
-  "values": [ "gocdeploy_gocdeploy_gocd:goc_nuke" ]
+  "values": [
+    "gocdeploy_gocdeploy_gocd:extinction_rock",
+    "gocdeploy_gocdeploy_gocd:tideless_siltstone",
+    "gocdeploy_gocdeploy_gocd:meltrock",
+    "gocdeploy_gocdeploy_gocd:rift_rock",
+    "gocdeploy_gocdeploy_gocd:ritual_ember",
+    "gocdeploy_gocdeploy_gocd:seal_remnant",
+    "gocdeploy_gocdeploy_gocd:crystal_remnant",
+    "gocdeploy_gocdeploy_gocd:eroded_space",
+    "gocdeploy_gocdeploy_gocd:goc_nuke"
+  ]
 }

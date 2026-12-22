@@ -55,7 +55,9 @@ assert 'input.keyPressed(key, scanCode, modifiers)' in screen and 'super.keyPres
 assert 'imageWidth = Math.min(580, width - 12)' in screen
 assert 'enableScissor' in screen and 'disableScissor' in screen
 assert 'font.split(Component.literal(line)' in screen
-assert 'CreativeModeTabs.REDSTONE_BLOCKS' in registry
+assert 'CreativeModeTabs.REDSTONE_BLOCKS' not in registry
+assert 'TABS.register("gocdp"' in registry and 'ITEMS.getEntries()' in registry
+assert 'ITEMS.register("christmas_hat"' in registry
 
 for path in list(JAVA.glob('Nuke*.java')) + list((JAVA / 'client').glob('Nuke*.java')):
     source = path.read_text()

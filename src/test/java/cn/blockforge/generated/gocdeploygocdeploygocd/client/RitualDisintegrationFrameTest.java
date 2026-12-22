@@ -4,7 +4,7 @@ import cn.blockforge.generated.gocdeploygocdeploygocd.*;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
 
-/** 捕获真实主阵贴图和小阵路径顶点，防止只有数值动画、渲染端却未应用。 */
+/** 捕获真实主阵部件和小阵路径顶点，防止只有数值动画、渲染端却未应用。 */
 public final class RitualDisintegrationFrameTest {
     private static final class Capture implements VertexConsumer {
         int vertices, raised, alpha;
@@ -35,10 +35,11 @@ public final class RitualDisintegrationFrameTest {
         int samples=0;
         for(float p:new float[]{0,1F/170,10F/170,20F/170,40F/170,0.5F,0.9F,1}) {
             Matrix4f matrix=new Matrix4f(),before=new Matrix4f(matrix);
-            Capture out=new Capture(true);
-            RitualDisintegrationRenderer.main(out,matrix,0.8F,p);
+            Capture out=new Capture(false);
+            float age = RitualConvergence.START + p*(RitualConvergence.END-RitualConvergence.START);
+            RitualDisintegrationRenderer.main(out,matrix,0.8F,p,age,1);
             check(matrix.equals(before),"解离绘制不能改写世界矩阵");
-            if(p==0)check(out.vertices==4096&&out.maxY==0&&out.minY==0,"主阵起始完整平面");
+            if(p==0)check(out.vertices>4096&&out.maxY>2.4&&out.minY< -2.4,"主阵从分层状态开始解离");
             if(p==20F/170)check(out.raised>256,"第一秒真实主阵顶点已有明显抬升");
             if(p==1)check(out.vertices==0,"主阵末帧完全停止提交");
             for(int index=0;index<8;index++) {

@@ -36,12 +36,9 @@ public final class RitualTimelineTest {
         check(BEAM == 1320, "第66秒才开始发射");
         check(RitualTimeline.DESCENT_TICKS == 6, "光柱下降保持0.3秒");
         check(IMPACT == 1326, "第66.3秒才打击接触");
-        check(RitualTimeline.FLASH_HOLD_TICKS == 90, "前4.5秒保持纯白");
-        check(RitualTimeline.FLASH_FADE_TICKS == 70, "后3.5秒渐出");
-        check(RitualTimeline.FLASH_TICKS == 160, "白屏总计持续8秒");
         check(RitualTimeline.SHOCK_TICKS == 50, "镜头震荡仍为2.5秒");
-        check(RitualTimeline.AFTER_IMPACT_TICKS == 90, "世界内法阵消散时长不变");
-        check(TOTAL == 1416, "第70.8秒法阵清理，不截断独立白屏");
+        check(RitualTimeline.AFTER_IMPACT_TICKS == 300, "触地演出15秒");
+        check(TOTAL == 1626, "原时间轴第81.3秒清理");
         check(RitualTimeline.COOLDOWN_TICKS == 10 * 20, "冷却必须持续10秒");
         check(RitualTimeline.RADIUS * 2 == 70, "主魔法阵直径必须为70格");
         check(RitualTimeline.SATELLITE_COUNT == 8, "小阵必须为8个");
@@ -106,36 +103,19 @@ public final class RitualTimelineTest {
     }
 
     private static void flashAndShock() {
-        check(RitualTimeline.flashAlpha(-1) == 0, "打击前没有白屏");
-        check(RitualTimeline.flashAlpha(-0.01F) == 0, "打击前的帧间插值不提前闪白");
-        check(RitualTimeline.flashAlpha(0) == 1, "触地立即完全纯白而不是半透明");
-        check(RitualTimeline.flashAlpha(50) == 1, "震荡结束时白屏仍完全不透明");
-        check(RitualTimeline.flashAlpha(89.99F) == 1, "4.5秒边界前不能提前渐出");
-        check(RitualTimeline.flashAlpha(90) == 1, "渐出起点与纯白连续");
-        close(RitualTimeline.flashAlpha(90.5F), 69.5F / 70, "渐出支持帧间平滑插值");
-        close(RitualTimeline.flashAlpha(125), 0.5F, "渐出中点为一半透明度");
-        check(RitualTimeline.flashAlpha(159.99F) > 0, "8秒结束前仍处于渐出");
-        check(RitualTimeline.flashAlpha(160) == 0, "8秒时白屏完全消失");
-        check(RitualTimeline.flashAlpha(1000) == 0, "结束后白屏不再出现");
-        check(RitualTimeline.flashAlpha(RitualTimeline.TOTAL_TICKS - RitualTimeline.IMPACT_TICK) == 1,
-                "场景清理时白屏独立进入渐出，不随场景一起结束");
-        check(RitualTimeline.shockStrength(-1) == 0, "打击前没有震荡");
-        check(RitualTimeline.shockStrength(0) == 1, "触地震荡最强");
-        check(RitualTimeline.shockStrength(49.99F) > 0, "2.5秒边界前仍有震荡");
-        check(RitualTimeline.shockStrength(50) == 0, "2.5秒后镜头恢复");
-        float lastFlash = 1, lastShock = 1;
-        for (float tick = 0; tick <= 200; tick += 0.125F) {
-            float flash = RitualTimeline.flashAlpha(tick);
-            float shock = RitualTimeline.shockStrength(tick);
-            check(flash >= 0 && flash <= lastFlash, "白屏应平滑减弱且不反复闪烁");
-            check(shock >= 0 && shock <= lastShock, "震荡应平滑减弱");
-            if (tick <= 90) check(flash == 1, "纯白阶段每一帧均完全遮住世界");
-            else if (tick < 160) check(flash > 0 && flash < 1, "渐出阶段持续3.5秒");
-            else check(flash == 0, "白屏结束后不能残留");
-            if (tick >= 50) check(shock == 0, "白屏延长不得重新触发或延长震荡");
-            lastFlash = flash;
-            lastShock = shock;
+        var view = new cn.blockforge.generated.gocdeploygocdeploygocd.client.rest.Impact.View(
+                cn.blockforge.generated.gocdeploygocdeploygocd.client.rest.Impact.Mode.FULL, 12,1,1,true);
+        double last=0;
+        int pulses=0;
+        for (float tick=-1;tick<=300;tick+=.125F) {
+            var f=cn.blockforge.generated.gocdeploygocdeploygocd.client.rest.Impact.at(tick,view);
+            check(f.flash()>=0 && f.flash()<=1,"过曝范围");
+            if(tick<=42 || tick>=46) check(f.flash()==0,"静止前后不得闪屏");
+            if(f.flash()>0 && last==0) pulses++;
+            last=f.flash();
+            check(RitualTimeline.shockStrength(tick)>=0 && RitualTimeline.shockStrength(tick)<=1,"震荡范围");
         }
+        check(pulses==1 && RitualTimeline.shockStrength(0)==1 && RitualTimeline.shockStrength(50)==0,"一次短闪及震荡包络");
     }
 
     private static void postBuildWait() {

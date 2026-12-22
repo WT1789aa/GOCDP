@@ -1,6 +1,6 @@
 package cn.blockforge.generated.gocdeploygocdeploygocd;
 
-/** 图集分层对应的刻写轨迹，以及无需实体的确定性符文飞行路径。 */
+/** 蓝阵部件对应的刻写轨迹，以及无需实体的确定性符文飞行路径。 */
 public final class RitualConstruction {
     private static final double TAU = Math.PI * 2;
     public static final int TRACE_COUNT = 24;
@@ -18,49 +18,15 @@ public final class RitualConstruction {
     }
 
     public static float tracePhase(float progress, int lane) {
-        return fraction(RitualTimeline.clamp(progress) * 15 + lane / (float) TRACE_COUNT);
+        return RitualTimeline.clamp(progress * 15 - layer(progress) + 1);
     }
 
-    /** 返回图集局部坐标，除以247.5后乘阵面半径即可与UV精确对齐。 */
     public static Point stroke(float progress, int lane, float trace) {
-        float p = fraction(trace);
-        Point point = switch (layer(progress)) {
-            case 1 -> circle(new float[] {46, 49, 64}[lane % 3], p);
-            case 2 -> lane % 3 == 0 ? rune(57, 18, 7, 0, lane, p)
-                    : polygon(76, 3, lane % 3 == 1 ? -90 : 90, p);
-            case 3 -> circle(new float[] {86, 90, 111}[lane % 3], p);
-            case 4 -> rune(101, 36, 12, 0, lane, p);
-            case 5 -> polygon(lane % 2 == 0 ? 199 : 190, 3, -90, p);
-            case 6 -> polygon(lane % 2 == 0 ? 199 : 190, 3, 90, p);
-            case 7 -> circle(new float[] {156, 160, 175}[lane % 3], p);
-            case 8 -> rune(168, 60, 8, 2, lane, p);
-            case 9 -> {
-                double angle = Math.toRadians(15 + (lane % 12) * 30);
-                Point center = polar(138, angle);
-                Point diamond = polygon(7, 4, (float) Math.toDegrees(angle), p);
-                yield lane < 12 ? add(center, diamond) : polar(117 + 34 * p, angle);
-            }
-            case 10, 11 -> {
-                Point center = polar(200, Math.toRadians(-90 + (lane % 4) * 90));
-                float radius = layer(progress) == 10 ? (lane % 2 == 0 ? 31 : 35) : 20;
-                yield add(center, circle(radius, p));
-            }
-            case 12 -> circle(new float[] {232, 238, 244}[lane % 3], p);
-            case 13 -> {
-                double angle = Math.toRadians((lane * 3 % 72) * 5);
-                Point a = polar(232, angle), b = polar(238, angle + Math.toRadians(2.5));
-                Point c = polar(244, angle);
-                yield p < 0.5F ? mix(a, b, p * 2) : mix(b, c, p * 2 - 1);
-            }
-            case 14 -> rune(219, 72, 5, 0, lane, p);
-            default -> lane % 3 == 0 ? circle(37, p)
-                    : add(polar(184, lane * TAU / TRACE_COUNT), polygon(3.5F, 4, lane * 15, p));
-        };
-        return point.scale(1 / 247.5F);
+        return RitualBlueSeal.tip(progress, lane, trace).scale(1F/RitualTimeline.RADIUS);
     }
 
     public static Point tip(float progress, int lane, float radius) {
-        return stroke(progress, lane, tracePhase(progress, lane)).scale(radius);
+        return RitualBlueSeal.tip(progress,lane,tracePhase(progress,lane)).scale(radius/RitualTimeline.RADIUS);
     }
 
     /** 粒子与八种小阵各自的实际刻写路径、尺寸及旋转完全一致。 */
@@ -97,7 +63,7 @@ public final class RitualConstruction {
         Point source = new Point(RitualTimeline.satelliteX(departure, satellite),
                 RitualTimeline.satelliteHeight(departure, satellite, mainHeight, ceiling),
                 RitualTimeline.satelliteZ(departure, satellite));
-        return fly(source, new Point(target.x, mainHeight, target.z), phase, ceiling);
+        return fly(source, new Point(target.x, boundedHeight(mainHeight + target.y, ceiling), target.z), phase, ceiling);
     }
 
     /** 引导中心八股螺旋共用路径，供光带与蓝紫星屑采样；终点正是阵心。 */
@@ -136,31 +102,6 @@ public final class RitualConstruction {
     private static float boundedHeight(float y, float ceiling) {
         return Math.max(Math.min(0.25F, ceiling), Math.min(ceiling, y));
     }
-
-    private static Point circle(float radius, float phase) { return polar(radius, phase * TAU); }
-
-    private static Point polar(float radius, double angle) {
-        return new Point((float) Math.cos(angle) * radius, 0, (float) Math.sin(angle) * radius);
-    }
-
-    private static Point polygon(float radius, int sides, float rotation, float phase) {
-        float position = phase * sides;
-        int edge = (int) position;
-        double angle = Math.toRadians(rotation) + edge * TAU / sides;
-        return mix(polar(radius, angle), polar(radius, angle + TAU / sides), position - edge);
-    }
-
-    private static Point rune(float radius, int count, float height, float rotation, int lane, float phase) {
-        double angle = Math.toRadians(rotation + (lane * 7 % count) * 360.0 / count);
-        float segment = phase * 4;
-        int part = Math.min(3, (int) segment);
-        float[] offsets = {-1.3F, -1.3F, 1.3F, -1.3F, 1.3F};
-        float[] heights = {-height / 2, height / 2, height / 4, 0, -height / 2};
-        return mix(polar(radius + heights[part], angle + Math.toRadians(offsets[part])),
-                polar(radius + heights[part + 1], angle + Math.toRadians(offsets[part + 1])), segment - part);
-    }
-
-    private static Point add(Point a, Point b) { return new Point(a.x + b.x, a.y + b.y, a.z + b.z); }
 
     private static Point mix(Point a, Point b, float p) {
         return new Point(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, a.z + (b.z - a.z) * p);

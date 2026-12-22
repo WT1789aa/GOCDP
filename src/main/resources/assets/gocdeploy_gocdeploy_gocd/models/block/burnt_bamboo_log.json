@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "gocdeploy_gocdeploy_gocd:block/burnt_bamboo_log",
+    "end": "gocdeploy_gocdeploy_gocd:block/burnt_bamboo_log_top"
+  }
+}

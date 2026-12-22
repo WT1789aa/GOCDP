@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "gocdeploy_gocdeploy_gocd:block/meltrock"
+    }
+  }
+}

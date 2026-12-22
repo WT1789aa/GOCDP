@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/snow_height8",
+  "textures": {
+    "texture": "gocdeploy_gocdeploy_gocd:block/ash_block",
+    "particle": "gocdeploy_gocdeploy_gocd:block/ash_block"
+  }
+}

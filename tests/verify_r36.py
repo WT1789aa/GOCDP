@@ -38,7 +38,7 @@ assert 'ReturnPoint.load(data.getCompound(RETURN_TAG))' in camera
 for name in ('login', 'logout', 'dimension', 'clonePlayer', 'respawn'):
     assert 'public static void ' + name + '(' in camera
 assert 'RitualCameraReturn.START_TICK' in camera
-assert 'RitualSequence.IMPACT_TICK + RitualTimeline.FLASH_TICKS' in code('RitualCameraReturn')
+assert 'START_TICK = RitualSequence.TOTAL_TICKS' in code('RitualCameraReturn')
 assert 'Math.min(RitualSequence.TOTAL_TICKS - 1' in camera
 assert 'client' not in camera.split('import net.minecraft', 1)[1].split('/**', 1)[0]
 assert 'new Marker(EntityType.MARKER, world)' in client and 'addFreshEntity(' not in client
@@ -53,7 +53,7 @@ assert '.fov()' not in client and 'setFov' not in client
 inventory = code('client/RitualCameraInventoryScreen')
 assert 'slot < 41' in inventory and 'renderTooltip(font, hovered' in inventory
 assert 'sendToServer' not in inventory and 'extends Screen' in inventory
-assert 'private static final String PROTOCOL = "9"' in network  # r45增加运镜玩家名单
+assert 'private static final String PROTOCOL = "10"' in network  # r45增加运镜玩家名单
 assert 'CHANNEL.registerMessage(3, Camera.class' in network
 assert 'Camera::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT)' in network
 assert 'RitualNetwork.cameraReceiver = RitualCameraClient::accept' in code('client/RitualClient')

@@ -14,10 +14,10 @@ public final class RitualEnvironment {
     private static final int CLEAR_WEATHER_TICKS = 6_000;
     private static boolean controlling;
 
-    public static void start(MinecraftServer server, UUID id, long now, boolean weather) {
-        CLOCK.start(id, now, server.overworld().getDayTime());
-        WEATHER.start(id, now, weather);
-        tick(server, now);
+    public static void start(MinecraftServer server, UUID id, long started, boolean weather) {
+        CLOCK.start(id, started, server.overworld().getDayTime());
+        WEATHER.start(id, started, weather);
+        tick(server, server.overworld().getGameTime());
     }
 
     public static void remove(UUID id) {

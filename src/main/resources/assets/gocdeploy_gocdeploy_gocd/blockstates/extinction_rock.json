@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/extinction_rock"
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/extinction_rock_1"
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/extinction_rock_2"
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/extinction_rock_3"
+      }
+    ]
+  }
+}

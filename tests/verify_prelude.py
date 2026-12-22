@@ -29,20 +29,20 @@ def without_grand(source):
 
 # r29授权主阵引导与构建变化；原光柱、爆散几何不得受影响。
 # r35光柱重做；爆散和流环仍维持原参数。
-for begin, end in (('drawFragments', 'drawChargeRings'), ('drawBeamRings', 'drawSatellite')):
+for begin, end in (('drawBeamRings', 'drawSatellite'),):
     section = lambda text: text.split('private static void ' + begin + '(', 1)[1].split('private static void ' + end + '(', 1)[0]
     assert section(renderer) == section(old_renderer), f'光柱/冲击几何不可修改：{begin}'
 client_path = JAVA / 'client/RitualClient.java'
 client = client_path.read_text()
 old_client = baseline(client_path)
-impact_section = lambda text: text.split('private static void impactParticles(', 1)[1].split('public static void shake(', 1)[0]
-assert impact_section(client) == impact_section(old_client), '冲击粒子、声音与白屏仍逐字保持'
+assert 'impactParticles(' not in client and 'RestEffects.background(' in renderer
+assert 'impactSound(SoundEvents.LIGHTNING_BOLT_THUNDER' in client
 ambient_section = lambda text: text.split('private static float distanceVolume(', 1)[1].split('public static void logout(', 1)[0]
 assert ambient_section(client) == ambient_section(old_client), '环境音仍逐字保持'
 assert 'float age = RitualSequence.originalAge(sceneAge);' in renderer
-assert renderer.index('if (age < 0)') < renderer.index('drawSeal(texture,')
+assert renderer.index('if (age < 0)') < renderer.index('drawBeam(beam,')
 assert 'RitualPreludeRenderer.draw(' in renderer and 'continue;' in renderer.split('if (age < 0)', 1)[1].split('VertexConsumer texture', 1)[0]
-assert 'if (age >= 0) particles(mc, visual, age, count);' in client
+assert 'if (age >= 0 && age < RitualTimeline.IMPACT_TICK) particles(mc, visual, age, count);' in client
 assert 'return RitualSequence.originalAge(sceneAge(partial));' in client
 assert 'previousAge = RitualSequence.originalAge(scene.age());' in client
 assert 'origin.y + RitualSequence.sceneTop(sealHeight)' in client
@@ -56,8 +56,8 @@ assert 'age == RitualSequence.PRELUDE_TICKS' in server
 assert '第153.3秒触地' in server
 assert '符文星云停驻' in server
 network = (JAVA / 'RitualNetwork.java').read_text()
-assert '!RitualSequence.alive(scene.age)' in network, '网络校验必须接受完整3156刻场景，不能提前断开'
-assert 'private static final String PROTOCOL = "9";' in network, '新增运镜玩家名单的运镜包须拒绝旧客户端'
+assert '!RitualSequence.alive(scene.age)' in network, '网络校验必须接受完整3366刻场景，不能提前断开'
+assert 'private static final String PROTOCOL = "10";' in network, '新增运镜玩家名单的运镜包须拒绝旧客户端'
 assert 'RitualSequence.IMPACT_TICK' in (JAVA / 'RitualAtmosphere.java').read_text()
 assert 'RitualSequence.IMPACT_TICK + 20' in (JAVA / 'RitualEnvironment.java').read_text()
 prelude_renderer = (JAVA / 'client/RitualPreludeRenderer.java').read_text()

@@ -26,7 +26,7 @@ public final class RitualGrandSealTest {
                 "主阵减少70刻，巨型阵增加70刻，等量转移");
         check(RitualTimeline.BEAM_START_TICK == 1320 && RitualTimeline.IMPACT_TICK == 1326,
                 "原发射时刻与触地时刻均不能挪动");
-        check(RitualTimeline.TOTAL_TICKS == 1416, "原清理时刻不变");
+        check(RitualTimeline.TOTAL_TICKS == 1626, "恢复完成后清理");
         close(RitualTimeline.GRAND_RADIUS, 200, "外环半径200格而非直径");
         for (float height : new float[] {1, 12, 80, 256, 319}) {
             float top = RitualTimeline.grandHeight(height);
@@ -42,7 +42,7 @@ public final class RitualGrandSealTest {
         close(RitualTimeline.grandRotationDegrees(1150), 0, "展开完成前不自转");
         close(RitualTimeline.grandRotationDegrees(1170), 10, "完整展开后每秒10度");
         close(RitualTimeline.grandRotationDegrees(1320), 85, "发射时内部图案转过85度");
-        close(RitualTimeline.grandAlpha(1416), 0, "结束无残留");
+        close(RitualTimeline.grandAlpha(1626), 0, "结束无残留");
         float previous = 0;
         for (float age = 0; age <= 1500; age += 0.125F) {
             float scale = RitualTimeline.grandScale(age);
@@ -78,9 +78,9 @@ public final class RitualGrandSealTest {
         }
         Point sunRay = sun.strokes().get(sun.strokes().size() - 1).a();
         Point rotatedRay = RitualGrandSeal.position(sun, sunRay, RitualTimeline.GRAND_COMPLETE_TICK + 20);
-        double angle = Math.toRadians(10);
-        close(rotatedRay.x(), sunRay.x() * Math.cos(angle) + sunRay.z() * Math.sin(angle), "真实太阳焰纹每秒旋转10度X");
-        close(rotatedRay.z(), -sunRay.x() * Math.sin(angle) + sunRay.z() * Math.cos(angle), "真实太阳焰纹每秒旋转10度Z");
+        double angle = Math.toRadians(8);
+        close(rotatedRay.x(), sunRay.x() * Math.cos(angle) + sunRay.z() * Math.sin(angle), "日轮每秒反向旋转8度X");
+        close(rotatedRay.z(), -sunRay.x() * Math.sin(angle) + sunRay.z() * Math.cos(angle), "日轮每秒反向旋转8度Z");
         check(Math.hypot(rotatedRay.x() - sunRay.x(), rotatedRay.z() - sunRay.z()) > 1, "焰纹确实转动而非仅中心标记");
         for (int rgb : new int[] {RitualGrandSeal.BEAM_COLOR, RitualGrandSeal.BEAM_CORE_COLOR}) {
             int red = (rgb >> 16) & 255, green = (rgb >> 8) & 255, blue = rgb & 255;
@@ -112,9 +112,11 @@ public final class RitualGrandSealTest {
             Point probe = new Point(10, 0, 0);
             Point a = RitualGrandSeal.position(layer, probe, 1150);
             Point b = RitualGrandSeal.position(layer, probe, 1170);
-            close(Math.hypot(b.x() - layer.x(), b.z() - layer.z()), 10, "绕本层中心自转，不把小圆阵公转出外环");
-            close(b.x() - layer.x(), layer.rotating() ? 10 * Math.cos(Math.toRadians(10)) : 10, "自转角速度和静止层");
-            close(b.z() - layer.z(), layer.rotating() ? -10 * Math.sin(Math.toRadians(10)) : 0, "旋转方向与PoseStack一致");
+            Point center = RitualGrandSeal.position(layer,new Point(0,0,0),1170);
+            close(Math.hypot(b.x()-center.x(), b.z()-center.z()),10,"局部旋转保持半径");
+            double spin = Math.toRadians(10*layer.spin());
+            close(b.x()-center.x(),10*Math.cos(spin),"自转横坐标");
+            close(b.z()-center.z(),-10*Math.sin(spin),"自转纵坐标");
             close(a.x(), layer.x() + 10, "展开完成时旋转无跳变");
         }
         check(strokeCount > 2000 && strokeCount < 6500, "几何复杂度保持有界");

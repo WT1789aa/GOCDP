@@ -1,110 +1,104 @@
 package cn.blockforge.generated.gocdeploygocdeploygocd;
 
 import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConstruction.Point;
-import java.util.List;
+import static cn.blockforge.generated.gocdeploygocdeploygocd.RitualGrandSeal.*;
+import static cn.blockforge.generated.gocdeploygocdeploygocd.RitualRelief.*;
 
-/** 两条弧形符文带的真实缓存几何回归；同时覆盖描边、等距边界、镜像和展开。 */
+/** 对实际缓存笔画验证圆弧等距、六端接环、分组刚性及待击全程的公转净空。 */
 public final class RitualGrandBandTest {
-    private static int checks;
-
-    private static void check(boolean value, String message) {
-        checks++;
-        if (!value) throw new AssertionError(message);
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new AssertionError(message);
     }
-
-    private static void close(double actual, double expected, String message) {
-        check(Math.abs(actual - expected) < 0.00015, message + "：" + actual + " / " + expected);
+    private static void near(double a, double b) {
+        check(Math.abs(a-b)<0.0002, a+" / "+b);
     }
-
-    private static void same(Point actual, Point expected, String message) {
-        close(actual.x(), expected.x(), message + "X");
-        close(actual.y(), expected.y(), message + "Y");
-        close(actual.z(), expected.z(), message + "Z");
-    }
-
+    private static double radius(Point p) { return Math.hypot(p.x(),p.z()); }
     private static double distance(Point a, Point b) {
-        return Math.hypot(a.x() - b.x(), a.z() - b.z());
-    }
-
-    private static Point center(int sign, float t) {
-        float u = 1 - t;
-        return new Point(sign * (u * u * u * 91 + 3 * u * u * t * 40
-                + 3 * u * t * t * 65 + t * t * t * 174 + 3.5F), 0,
-                u * u * u * -155 + 3 * u * u * t * -45 + 3 * u * t * t * 90 + t * t * t * 50);
-    }
-
-    private static void pair(Point inner, Point outer, int sign, float t) {
-        close(distance(inner, outer), 7, "整段弧带的法向宽度固定为7格");
-        Point center = center(sign, t);
-        close((inner.x() + outer.x()) * 0.5, center.x(), "保留原符文中心线X");
-        close((inner.z() + outer.z()) * 0.5, center.z(), "保留原符文中心线Z");
-        float u = 1 - t;
-        double dx = sign * (3 * u * u * -51 + 6 * u * t * 25 + 3 * t * t * 109);
-        double dz = 3 * u * u * 110 + 6 * u * t * 135 - 3 * t * t * 40;
-        close(((outer.x() - inner.x()) * dx + (outer.z() - inner.z()) * dz) / Math.hypot(dx, dz),
-                0, "边界必须沿法线偏移而非只平移X");
-        close(inner.y(), 0, "内边留在原阵面");
-        close(outer.y(), 0, "外边留在原阵面");
-        check(Math.hypot(inner.x(), inner.z()) < 188 && Math.hypot(outer.x(), outer.z()) < 188,
-                "弧带保留与内环的原有交汇，端点不超出旧图案约188格的包络");
+        return Math.hypot(a.x()-b.x(),a.z()-b.z());
     }
 
     public static void main(String[] args) {
-        var band = RitualGrandSeal.layers().stream().filter(layer -> layer.name().equals("内弯符文带"))
-                .findFirst().orElseThrow();
-        check(!band.rotating() && band.x() == 0 && band.z() == 0, "弧带位置及静止状态不变");
-        close(band.appear(), 0.12, "弧带出现时机不变");
-        List<RitualGrandSeal.Stroke> outlines = band.strokes().stream()
-                .filter(stroke -> stroke.width() > 0.2F).toList();
-        check(outlines.size() == 4 * 96, "左右各两条边，采样数量不变");
-        check(band.strokes().stream().filter(stroke -> stroke.width() == 0.13F).count()
-                == band.strokes().size() - outlines.size(), "符文仍使用独立的原有细笔画");
-        for (var stroke : outlines) {
-            close(stroke.width(), 0.28, "四条描边统一宽度");
-            check(stroke.width() >= 0.28F, "四条边均进入现有展开错层光效，不能漏掉一边");
-            check(distance(stroke.a(), stroke.b()) > 0.001, "描边没有零长度段");
-        }
-        for (int side = 0; side < 2; side++) {
-            int sign = side == 0 ? -1 : 1;
-            double[] lengths = new double[2];
-            for (int i = 0; i < 96; i++) {
-                var inner = outlines.get(side * 192 + i);
-                var outer = outlines.get(side * 192 + 96 + i);
-                pair(inner.a(), outer.a(), sign, i / 96.0F);
-                pair(inner.b(), outer.b(), sign, (i + 1) / 96.0F);
-                for (int edge = 0; edge < 2; edge++) {
-                    var stroke = outlines.get(side * 192 + edge * 96 + i);
-                    var mirror = outlines.get((1 - side) * 192 + edge * 96 + i);
-                    same(mirror.a(), new Point(-stroke.a().x(), 0, stroke.a().z()), "左右镜像起点一致");
-                    same(mirror.b(), new Point(-stroke.b().x(), 0, stroke.b().z()), "左右镜像终点一致");
-                    close(mirror.width(), stroke.width(), "左右镜像线宽一致");
-                    lengths[edge] += distance(stroke.a(), stroke.b());
-                    if (i > 0) same(outlines.get(side * 192 + edge * 96 + i - 1).b(), stroke.a(),
-                            "相邻描边连续，无断口或重复尾段");
-                    for (float multiplier : new float[] {1, 1.5F, 2.4F, 4.5F, 6.5F, 8}) {
-                        close(stroke.width() * multiplier, 0.28 * multiplier, "亮芯和各层光晕均等宽");
-                    }
-                }
-                for (float age : new float[] {1050, 1050.5F, 1080, 1100, 1149.5F, 1150, 1178, 1320, 1350}) {
-                    Point a = RitualGrandSeal.position(band, inner.a(), age);
-                    Point b = RitualGrandSeal.position(band, outer.a(), age);
-                    close(distance(a, b), 7 * RitualTimeline.grandScale(age), "展开缩放不破坏弧带等距");
+        Layer bands = layers().get(BANDS);
+        for (int i=0;i<layers().size();i++) check(layers().get(i).part()==i,"layer ID");
+        for (int group=0;group<3;group++) {
+            int k=group;
+            var strokes=bands.strokes().stream().filter(s->s.group()==k).toList();
+            check(strokes.size()>2*ARC_STEPS,"band has glyphs");
+            Point midpoint=strokes.get(ARC_STEPS/2).a();
+            double axis=Math.atan2(midpoint.z(),midpoint.x());
+            Point center=new Point((float)(ARC_CENTER*Math.cos(axis)),0,(float)(ARC_CENTER*Math.sin(axis)));
+            for (int edge=0;edge<2;edge++) {
+                int start=edge*ARC_STEPS;
+                near(radius(strokes.get(start).a()),INNER_RIM);
+                near(radius(strokes.get(start+ARC_STEPS-1).b()),INNER_RIM);
+                for (int j=start;j<start+ARC_STEPS;j++) {
+                    Stroke s=strokes.get(j);
+                    near(distance(center,s.a()),ARC_RADIUS+(edge*2-1)*HALF_BAND);
+                    near(s.width(),0.34);
+                    if (j>start) near(distance(strokes.get(j-1).b(),s.a()),0);
+                    check(radius(s.a())>SUN_RADIUS+17,"clear of sun");
                 }
             }
-            // 平行曲线内外弧长本就不同；只要求左右对应边一致，不能强行拉伸内弧。
-            for (int edge = 0; edge < 2; edge++) {
-                double mirrorLength = 0;
-                for (int i = 0; i < 96; i++) {
-                    var mirror = outlines.get((1 - side) * 192 + edge * 96 + i);
-                    mirrorLength += distance(mirror.a(), mirror.b());
-                }
-                close(lengths[edge], mirrorLength, "左右对应描边的总长度一致");
+            for (int j=2*ARC_STEPS;j<strokes.size();j++) {
+                Point p=strokes.get(j).a();
+                check(Math.abs(distance(p,center)-ARC_RADIUS)<HALF_BAND-1,"glyph inside rails");
+                check(radius(p)<INNER_RIM,"glyph inside frame");
+            }
+            for (int other=0;other<group;other++) {
+                int prior=other;
+                Point p=bands.strokes().stream().filter(s->s.group()==prior).toList().get(ARC_STEPS/2).a();
+                near(distance(p,midpoint),radius(p)*Math.sqrt(3));
             }
         }
-        for (var trace : RitualGrandUnfold.traces(band)) {
-            close(trace.reveal(1), 1, "完成展开时不能遗留短边");
-            close(trace.flare(1), 0, "待击期不能因残留扫光看起来一边更粗");
+        int[] seals={STAR,QUARTERS,TRIAD};
+        Point zero=new Point(0,0,0);
+        // Match the in-game view from below (yaw 0, pitch -90), where +X points left.
+        var octagram=layers().get(STAR);
+        Point startStar=position(octagram,zero,1150), lowerStar=position(octagram,zero,1174);
+        Point endStar=position(octagram,zero,1198);
+        check(startStar.x()>0 && startStar.z()<0,"star starts upper left");
+        check(lowerStar.x()>0 && lowerStar.z()>0 && endStar.z()>lowerStar.z(),"star sweeps down the left");
+        Point lowerTriad=position(layers().get(TRIAD),zero,1174);
+        check(lowerTriad.x()<0 && lowerTriad.z()>0,"triangle at lower right");
+        for(float age=1150;age<=1416;age+=0.25F) {
+            RitualRelief relief=new RitualRelief(age,true);
+            float bandY=relief.height(BANDS,0,0);
+            near(bandY,relief.height(BANDS,-150,0));
+            for (int i=0;i<3;i++) {
+                Layer layer=layers().get(seals[i]);
+                Point p=position(layer,zero,age);
+                Point q=position(layers().get(seals[(i+1)%3]),zero,age);
+                near(radius(p),ORBIT);
+                near(distance(p,q),Math.sqrt(3)*ORBIT);
+                check(radius(p)+SEAL_RADIUS<=INNER_RIM-4.9,"rim clearance");
+                check(radius(p)-SEAL_RADIUS>SUN_RADIUS+20,"hub clearance");
+                check(Math.abs(relief.height(seals[i],0,0))<3.83,"compact ring height");
+                var pose=layer.placement(age);
+                Point probe=new Point(12,0,-8);
+                near(pose.radius(12,-8),radius(position(layer,probe,age)));
+            }
+            near(layers().get(OUTER).placement(age).degrees(),0);
+            near(bands.placement(age).degrees(),2.2F*RitualTimeline.grandRotationDegrees(age));
         }
-        System.out.println("巨型阵弧带回归通过：" + checks + " 项断言，等宽描边、法向等距、左右镜像和展开边界均正常。");
+        for (int seal:seals) {
+            var layer=layers().get(seal);
+            Point first=position(layer,zero,1150), next=position(layer,zero,1170);
+            near(distance(first,next),2*ORBIT*Math.sin(Math.PI/12));
+            check(first.x()*next.z()-first.z()*next.x()>0,"opposite to bands");
+        }
+        var star=layers().get(STAR).strokes();
+        long tips=star.stream().filter(s->Math.abs(radius(s.a())-SEAL_INNER)<0.001
+                && distance(s.a(),s.b())>50).count();
+        check(tips==8,"octagram");
+        var triad=layers().get(TRIAD).strokes();
+        check(triad.stream().filter(s->Math.abs(radius(s.a())-SEAL_INNER/2)<0.001
+                && Math.abs(radius(s.b())-SEAL_INNER/2)<0.001).count()==3,"nested triangle");
+        var sun=layers().get(SUN).strokes();
+        for (int i=0;i<12;i++) {
+            int group=2+i;
+            long lines=sun.stream().filter(s->s.group()==group).count();
+            check(lines==(i%2==0?4:26),"alternating sun rays");
+        }
+        System.out.println("PASS: three circular bands, orbital motion, spacing, seal motifs and sun");
     }
 }

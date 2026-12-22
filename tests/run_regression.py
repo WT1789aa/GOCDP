@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'src/main/java/cn/blockforge/generated/gocdeploygocdeploygocd'
 OUT = ROOT / 'build/tests'
 OUT.mkdir(parents=True, exist_ok=True)
-classes = ['RitualTimeline', 'RitualConstruction', 'RitualSatelliteStyle', 'RitualSatelliteDynamics',
+classes = ['client/rest/Embers', 'client/rest/Impact', 'client/rest/Strokes', 'RitualRelief', 'RitualTimeline', 'RitualConstruction', 'RitualSatelliteStyle', 'RitualSatelliteDynamics',
            'RitualGrandSeal', 'RitualGrandUnfold', 'RitualPrelude', 'RitualSequence', 'RitualAtmosphere',
            'RitualSchedule', 'NukeLogic', 'RitualFocus', 'RitualDissolve', 'RitualRuneOrbits', 'RitualFinale',
            'RitualOptions', 'RitualCameraPath', 'RitualCameraReturn', 'RitualWeather', 'RitualConvergence', 'RitualDisintegration']

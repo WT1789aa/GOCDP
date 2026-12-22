@@ -30,7 +30,7 @@ assert 'RETURNS.remove(player.getUUID())' in server and server.count('RETURNS.cl
 assert 'state.returning().sample(state.returnAge() + ticks - received + partial)' in client
 assert client.count('RitualCameraReturn.Frame pose = frame(partial);') == 2
 # r45追加运镜玩家名单，必须阻止旧版客户端以旧格式解码。
-assert 'private static final String PROTOCOL = "9"' in network and 'PROTOCOL::equals, PROTOCOL::equals' in network
+assert 'private static final String PROTOCOL = "10"' in network and 'PROTOCOL::equals, PROTOCOL::equals' in network
 assert '!returning.valid()' in network and 'returnAge > returning.duration()' in network
 assert 'BEAM_COLOR = 0xDDADFF' in code('RitualFinale')
 assert 'BEAM_COLOR = RitualFinale.BEAM_COLOR' in code('RitualGrandSeal')

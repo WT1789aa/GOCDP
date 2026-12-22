@@ -4,7 +4,6 @@ import cn.blockforge.generated.gocdeploygocdeploygocd.RitualConstruction.Point;
 
 /** 旧阵的单次解离：轮廓起辉、分片抬升、向心卷曲；不影响巨阵或世界粒子。 */
 public final class RitualDisintegration {
-    public static final int MAIN_CELLS = 32;
 
     /** 外侧先解离，内侧稍后；扇区错峰防止整张阵面一起平淡地变透明。 */
     public static float phase(float progress, float x, float z, float radius) {
@@ -36,15 +35,6 @@ public final class RitualDisintegration {
         return new Point((-x * 0.10F - z * twist) * move,
                 releaseLift + move * (2.5F + radius * 0.12F) * (0.65F + radial * 0.35F),
                 (-z * 0.10F + x * twist) * move);
-    }
-
-    /** 主阵同一贴图片的四个顶点共用位移，UV保持完整，无碎片重复采样。 */
-    public static Point mainPivot(Point local) {
-        float cell = RitualTimeline.RADIUS * 2 / MAIN_CELLS;
-        int x = Math.max(0, Math.min(MAIN_CELLS - 1, (int) Math.floor((local.x() + RitualTimeline.RADIUS) / cell)));
-        int z = Math.max(0, Math.min(MAIN_CELLS - 1, (int) Math.floor((local.z() + RitualTimeline.RADIUS) / cell)));
-        return new Point(-RitualTimeline.RADIUS + (x + 0.5F) * cell, 0,
-                -RitualTimeline.RADIUS + (z + 0.5F) * cell);
     }
 
     /** 跟随当帧真实小阵轮廓，离面后抬升并向内收拢；最低粒子档也保留。 */

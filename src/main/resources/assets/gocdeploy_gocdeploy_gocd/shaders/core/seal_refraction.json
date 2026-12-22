@@ -1,0 +1,10 @@
+{
+  "vertex":"gocdeploy_gocdeploy_gocd:seal_refraction",
+  "fragment":"gocdeploy_gocdeploy_gocd:seal_refraction",
+  "attributes":["Position","Color","UV0"],
+  "samplers":[{"name":"WorldColor"},{"name":"WorldDepth"}],
+  "uniforms":[
+    {"name":"ModelViewMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"ProjMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}
+  ]
+}

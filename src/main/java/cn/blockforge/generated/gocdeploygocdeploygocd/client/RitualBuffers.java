@@ -37,7 +37,8 @@ final class RitualBuffers {
     }
 
     private RenderType type(RenderType legacy) {
-        if (!compatible) return legacy;
+        if (!compatible || legacy == RitualRenderTypes.REFRACT || legacy == RitualRenderTypes.LENS
+                || legacy == RitualRenderTypes.REST || legacy == RitualRenderTypes.BLOOM) return legacy;
         if (legacy == RitualRenderTypes.COLOR) return RitualRenderTypes.COMPAT_COLOR;
         if (legacy == RitualRenderTypes.TEXTURE) return MAIN;
         if (legacy == RitualRenderTypes.PURPLE_BEAM) return RitualRenderTypes.COMPAT_PURPLE_BEAM;

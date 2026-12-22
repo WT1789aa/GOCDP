@@ -59,6 +59,7 @@ public final class RitualCameraServer {
     private static Set<UUID> syncedWatchers = Set.of();
     private record ReturnFlight(long started, RitualCameraReturn.Trip trip) { }
     private static final Map<UUID, ReturnFlight> RETURNS = new HashMap<>();
+    private static final Set<UUID> RETRY_MODE = new HashSet<>();
     private static final Set<UUID> OPTED_OUT = new HashSet<>();
     private static boolean transferring;
 
@@ -71,17 +72,26 @@ public final class RitualCameraServer {
         return level.getWorldBorder().isWithinBounds(BlockPos.containing(origin.x - margin, origin.y, origin.z - margin))
                 && level.getWorldBorder().isWithinBounds(BlockPos.containing(origin.x + margin, origin.y, origin.z + margin));
     }
-    public static void start(ServerLevel level, UUID id, Vec3 origin, float height, long now) {
+    public static void start(ServerLevel level, UUID id, Vec3 origin, float height, long started) {
         if (show != null) throw new IllegalStateException("全服已有运镜");
-        show = new Show(id, level.dimension(), origin, height, now);
+        show = new Show(id, level.dimension(), origin, height, started);
+        long now = level.getServer().overworld().getGameTime();
         OPTED_OUT.clear();
         for (ServerPlayer player : new ArrayList<>(level.getServer().getPlayerList().getPlayers())) join(player, now);
         syncWatchers(level.getServer(), now);
     }
     private static void join(ServerPlayer player, long now) {
+        if (player.getPersistentData().contains("gocdp_settlement"))return;
         if (show == null || now - show.started >= RitualCameraReturn.START_TICK
                 || WATCHERS.containsKey(player.getUUID()) || OPTED_OUT.contains(player.getUUID())
                 || !player.isAlive() || player.hasDisconnected()) return;
+        // Return flight uses raw coordinates even for players from other dimensions.
+        if (player.getPersistentData().contains(RETURN_TAG)) return;
+        if (!RitualCameraReturn.inRange(player.position().distanceToSqr(show.origin))) {
+            OPTED_OUT.add(player.getUUID());
+            player.sendSystemMessage(Component.literal("距仪式落点超过512格，已跳过本次运镜。"));
+            return;
+        }
         ReturnPoint original = new ReturnPoint(player.level().dimension(), player.position(), player.getYRot(),
                 player.getXRot(), player.gameMode.getGameModeForPlayer(), player.getAbilities().flying);
         // 自动存档若发生在演出期间，重启登录时仍能找回原位及原模式。
@@ -114,7 +124,41 @@ public final class RitualCameraServer {
             pose = new RitualCameraReturn.Frame(show.origin.x + path.x(), show.origin.y + path.y(),
                     show.origin.z + path.z(), path.yaw(), path.pitch());
         }
+        var strike=ScarData.get(level).zones.get(show.id);
+        boolean preserveLook=strike!=null && strike.a.scale()>1
+                && now-show.started-RitualSequence.IMPACT_TICK>=SeaTimeline.FREEZE;
+        long transition=now-show.started-RitualSequence.IMPACT_TICK-214;
+        if(flight==null && transition>=0){
+            var zone=ScarData.get(level).zones.get(show.id);
+            if(zone!=null){
+                // 客户端在白闪中切镜。服务器用暗场的两秒逐步移动区块加载中心，
+                // 避免同一刻卸载、保存旧视距内的整片区块。
+                var end=zone.a.overview();
+                if(transition>=40)pose=end;
+                else {
+                    var start=RitualCameraPath.sample(RitualSequence.IMPACT_TICK+214,show.height);
+                    var from=new RitualCameraReturn.Frame(show.origin.x+start.x(),show.origin.y+start.y(),
+                            show.origin.z+start.z(),start.yaw(),start.pitch());
+                    pose=new RitualCameraReturn.Trip(from,end,40).sample(transition);
+                }
+            }
+        }
         // 演出与回位共用眼睛坐标；真实玩家同步沿轨道加载区块，回位期间仍是旁观模式。
+        if(flight==null && transition>=-8){
+            var zone=ScarData.get(level).zones.get(show.id);
+            if(zone!=null && zone.masking(level)){
+                // Keep the physical spectator above all blocks. The local camera can still
+                // prepare overview chunks while the opaque star sea is visible.
+                double safeY=level.getMaxBuildHeight()+12;
+                if(player.position().distanceToSqr(pose.x(),safeY-player.getEyeHeight(),pose.z())<.04){
+                    player.setDeltaMovement(Vec3.ZERO);player.fallDistance=0;
+                    if(player.getCamera()!=player)player.setCamera(player);
+                    return;
+                }
+                preserveLook=true;
+                pose=new RitualCameraReturn.Frame(pose.x(),safeY,pose.z(),player.getYRot(),player.getXRot());
+            }
+        }
         double x = pose.x(), y = pose.y() - player.getEyeHeight(), z = pose.z();
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0;
@@ -122,6 +166,8 @@ public final class RitualCameraServer {
         transferring = true;
         try {
             if (player.serverLevel() != level) player.teleportTo(level, x, y, z, pose.yaw(), pose.pitch());
+            else if(preserveLook)player.connection.teleport(x,y,z,player.getYRot(),player.getXRot(),
+                    java.util.Set.of(net.minecraft.world.entity.RelativeMovement.X_ROT,net.minecraft.world.entity.RelativeMovement.Y_ROT));
             else player.connection.teleport(x, y, z, pose.yaw(), pose.pitch());
         } finally { transferring = false; }
     }
@@ -148,21 +194,38 @@ public final class RitualCameraServer {
         RitualCameraPath.Pose last = RitualCameraPath.sample(RitualSequence.TOTAL_TICKS, show.height);
         RitualCameraReturn.Frame from = new RitualCameraReturn.Frame(show.origin.x + last.x(),
                 show.origin.y + last.y(), show.origin.z + last.z(), last.yaw(), last.pitch());
+        var zone=ScarData.get(player.server.getLevel(show.dimension)).zones.get(show.id);
+        if(zone!=null)from=zone.a.overview();
         Vec3 target = original.position;
         if (player.server.getLevel(original.dimension) == null)
             target = Vec3.atBottomCenterOf(player.server.overworld().getSharedSpawnPos()).add(0, 1, 0);
+        if(original.mode!=GameType.SPECTATOR && !original.flying)
+            target=ScarLife.safe(player.server.getLevel(original.dimension)==null?player.server.overworld():player.server.getLevel(original.dimension),target);
         RitualCameraReturn.Frame to = new RitualCameraReturn.Frame(target.x, target.y + player.getEyeHeight(),
                 target.z, original.yaw, original.pitch);
         RETURNS.put(player.getUUID(), new ReturnFlight(now, RitualCameraReturn.between(from, to)));
         send(player, now);
     }
     public static void tick(MinecraftServer server, long now) {
+        if (now % 100 == 0 && !RETRY_MODE.isEmpty()) {
+            for (UUID id : new ArrayList<>(RETRY_MODE)) {
+                ServerPlayer player = server.getPlayerList().getPlayer(id);
+                if (player == null) { RETRY_MODE.remove(id); continue; }
+                if (!player.isAlive()) continue;
+                CompoundTag data = player.getPersistentData();
+                ReturnPoint point = ReturnPoint.load(data.getCompound(RETURN_TAG));
+                // Respect a later manual game-mode change. Never teleport on retry.
+                if (point != null && player.isSpectator() && !restoreMode(player, point)) continue;
+                data.remove(RETURN_TAG);
+                RETRY_MODE.remove(id);
+            }
+        }
         if (show == null) return;
-        // 等演出和独立白屏全部结束才开始回位；直到各自到位前始终保持旁观。
+        // 等触地演出全部结束才开始回位；直到各自到位前始终保持旁观。
         if (server.getLevel(show.dimension) == null) {
             stop(server); return;
         }
-        boolean returning = now - show.started >= RitualCameraReturn.START_TICK;
+        boolean returning = now - show.started >= RitualCameraReturn.START_TICK && !ScarData.holding(server.getLevel(show.dimension),show.id);
         for (UUID id : new ArrayList<>(WATCHERS.keySet())) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player == null) { WATCHERS.remove(id); RETURNS.remove(id); continue; }
@@ -173,6 +236,13 @@ public final class RitualCameraServer {
             if (returning) {
                 if (!RETURNS.containsKey(id)) beginReturn(player, now);
                 ReturnFlight flight = RETURNS.get(id);
+                var end=flight.trip.to();
+                var start=flight.trip.from();
+                // Never drag the chunk loader across thousands of blocks in 50 ticks.
+                if(Math.hypot(end.x()-start.x(),end.z()-start.z())>640){
+                    leave(player,true);
+                    continue;
+                }
                 if (flight.trip.finished(now - flight.started)) {
                     // 先让相机和实体到达原坐标，再退出运镜、恢复原游戏模式。
                     move(player, now);
@@ -210,6 +280,13 @@ public final class RitualCameraServer {
                 new RitualNetwork.Camera(show.id, show.dimension.location(), null));
         restore(player, original, restoreMode);
     }
+    private static boolean restoreMode(ServerPlayer player, ReturnPoint original) {
+        player.setGameMode(original.mode);
+        if (player.gameMode.getGameModeForPlayer() != original.mode) return false;
+        player.getAbilities().flying = player.getAbilities().mayfly && (original.flying || original.mode == GameType.SPECTATOR);
+        player.onUpdateAbilities();
+        return true;
+    }
     private static void restore(ServerPlayer player, ReturnPoint original, boolean restoreMode) {
         ServerLevel level = player.server.getLevel(original.dimension);
         Vec3 pos = original.position;
@@ -218,17 +295,23 @@ public final class RitualCameraServer {
             pos = Vec3.atBottomCenterOf(level.getSharedSpawnPos()).add(0, 1, 0);
             player.sendSystemMessage(Component.literal("原维度已不可用，运镜结束后返回主世界出生点。"));
         }
+        if(original.mode!=GameType.SPECTATOR && !original.flying) pos=ScarLife.safe(level,pos);
         transferring = true;
         try {
             player.setCamera(player);
-            player.teleportTo(level, pos.x, pos.y, pos.z, original.yaw, original.pitch);
+            boolean keepLook=show!=null && show.dimension.equals(level.dimension())
+                    && ScarData.get(level).zones.containsKey(show.id)
+                    && level.getGameTime()-show.started>=RitualSequence.IMPACT_TICK+SeaTimeline.FREEZE;
+            player.teleportTo(level, pos.x, pos.y, pos.z, keepLook?player.getYRot():original.yaw,
+                    keepLook?player.getXRot():original.pitch);
             player.setDeltaMovement(Vec3.ZERO);
             player.fallDistance = 0;
-            if (restoreMode) {
-                player.setGameMode(original.mode);
-                player.getAbilities().flying = player.getAbilities().mayfly && (original.flying || original.mode == GameType.SPECTATOR);
-                player.onUpdateAbilities();
+            if (restoreMode && !restoreMode(player, original)) {
+                RETRY_MODE.add(player.getUUID());
+                player.sendSystemMessage(Component.literal("游戏模式恢复受阻，已保留记录，每5秒重试。若持续失败请联系管理员。"));
+                return;
             }
+            RETRY_MODE.remove(player.getUUID());
             player.getPersistentData().remove(RETURN_TAG);
         } finally { transferring = false; }
     }
@@ -264,6 +347,6 @@ public final class RitualCameraServer {
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) leave(player, player.isSpectator());
     }
-    public static void reset() { WATCHERS.clear(); syncedWatchers = Set.of(); RETURNS.clear(); OPTED_OUT.clear(); show = null; transferring = false; }
+    public static void reset() { RETRY_MODE.clear(); WATCHERS.clear(); syncedWatchers = Set.of(); RETURNS.clear(); OPTED_OUT.clear(); show = null; transferring = false; }
     private RitualCameraServer() { }
 }

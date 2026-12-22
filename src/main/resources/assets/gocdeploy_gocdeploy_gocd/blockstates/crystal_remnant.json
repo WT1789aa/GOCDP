@@ -1,0 +1,77 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant"
+    },
+    "lit=false": [
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_cold",
+        "weight": 2
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein0",
+        "y": 0
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein0",
+        "y": 90
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein0",
+        "y": 180
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein0",
+        "y": 270
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein1",
+        "y": 0
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein1",
+        "y": 90
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein1",
+        "y": 180
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein1",
+        "y": 270
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein2",
+        "y": 0
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein2",
+        "y": 90
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein2",
+        "y": 180
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein2",
+        "y": 270
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein3",
+        "y": 0
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein3",
+        "y": 90
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein3",
+        "y": 180
+      },
+      {
+        "model": "gocdeploy_gocdeploy_gocd:block/crystal_remnant_vein3",
+        "y": 270
+      }
+    ]
+  }
+}

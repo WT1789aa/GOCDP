@@ -14,8 +14,8 @@ public final class RitualCameraTransitionsTest {
     }
     public static void main(String[] args) {
         int[] expectedStarts = {0, 160, 280, 400, 620, 800, 1040, 1180, 1300, 1420, 1580,
-                1740, 2095, 2340, 2520, 2720, 2916, 3036};
-        check(RitualCameraPath.shotCount() == expectedStarts.length, "仅漩涡展示段新增一镜，不挤占阶段交接");
+                1740, 2095, 2340, 2520, 2720, 2916, 3036, 3068, 3116};
+        check(RitualCameraPath.shotCount() == expectedStarts.length, "触地后增加地表近景与天空全景");
         for (int i = 0; i < expectedStarts.length; i++)
             check(RitualCameraPath.shotStart(i) == expectedStarts[i], "保留原分镜时间：" + i);
         for (int[] sequence : new int[][]{{0, 1, 2}, {3, 4, 5}}) {
